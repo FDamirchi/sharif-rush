@@ -1,3 +1,4 @@
+import 'game/mission_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flame/game.dart' show GameWidget;
@@ -260,6 +261,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
               stat('رکورد', p.best),
             ],
           ),
+          MissionSummary(game!.run.missions),
           if (!over)
             button('ادامه', () {
               game!.resumeRun();
@@ -314,6 +316,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                   ],
                 ),
               ),
+              MissionStrip(r.missions, r.time),
               if (r.shield || r.boost > 0 || r.magnet > 0)
                 ColoredBox(
                   color: const Color(ink),

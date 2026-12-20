@@ -1,3 +1,4 @@
+import 'missions.dart';
 import 'dart:math';
 
 enum Kind {
@@ -50,6 +51,7 @@ class Patterns {
 }
 
 class Run {
+  final missions = Missions();
   Run([int? seed]) : patterns = Patterns(Random(seed));
   final Patterns patterns;
   final drops = <Drop>[];
@@ -122,6 +124,7 @@ class Run {
       }
     }
     drops.removeWhere((d) => d.distance < -2);
+    coins += missions.advance(meters, time);
   }
 
   void _touch(Kind k) {
@@ -136,6 +139,7 @@ class Run {
         return;
       }
       lives--;
+      missions.loseLife(meters);
       immune = 1.5;
       hit = .35;
       return;
@@ -143,6 +147,7 @@ class Run {
     flash = .55;
     lastValue = k.value;
     coins += k.value;
+    if (k.value > 0) missions.collect();
     bonus += k.value * (boost > 0 ? 2 : 1);
     if (k == Kind.shield) shield = true;
     if (k == Kind.magnet) magnet = 8;

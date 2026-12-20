@@ -13,7 +13,7 @@ Future<void> main() async {
   runApp(RushApp(await Profile.load()));
 }
 
-enum PageMode { home, shop, ranks, run, pause, over }
+enum PageMode { home, shop, settings, stats, ranks, run, pause, over }
 
 class RushApp extends StatelessWidget {
   const RushApp(this.profile, {super.key, this.seed});
@@ -91,11 +91,19 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         persist();
       },
       () {
-        p.finish(game!.run.score);
+        final r = game!.run;
+        p.finish(
+          r.score,
+          meters: r.meters.floor(),
+          roundCoins: r.coins,
+          chain: r.bestCombo,
+          completed: r.missions.completed,
+        );
         persist();
         change(PageMode.over);
       },
       seed: widget.seed,
+      shake: p.shake,
     );
     change(PageMode.run);
   }
@@ -179,10 +187,10 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         child: CustomPaint(painter: RushBanner(p.runner, p.chaser)),
       ),
       stats(),
-      const SoundControls(),
       button('شروع بازی', start, main: true),
       button('فروشگاه و شخصیت‌ها', () => change(PageMode.shop)),
-      button('پنج رکورد برتر', () => change(PageMode.ranks)),
+      button('آمار من', () => change(PageMode.stats)),
+      button('تنظیمات', () => change(PageMode.settings)),
       const SizedBox(height: 16),
       const Text(
         'برای تغییر مسیر به چپ یا راست بکش\nبالا برای پرش  •  پایین برای سر خوردن',
@@ -242,6 +250,59 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     return switch (mode) {
       PageMode.home => menu(),
       PageMode.shop => shop(),
+      PageMode.settings => Column(
+        children: [
+          title('تنظیمات'),
+          const SizedBox(height: 12),
+          const SoundControls(),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('لرزش تصویر هنگام ضربه'),
+            value: p.shake,
+            onChanged: (value) {
+              setState(() => p.shake = value);
+              persist();
+            },
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('نوار مأموریت هنگام بازی'),
+            value: p.showGoals,
+            onChanged: (value) {
+              setState(() => p.showGoals = value);
+              persist();
+            },
+          ),
+          button('منوی اصلی', back),
+        ],
+      ),
+      PageMode.stats => Column(
+        children: [
+          title('آمار من'),
+          const Text(
+            'دورهای تمام‌شده از زمان نصب این به‌روزرسانی',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 12),
+          ),
+          for (final row in [
+            ('تعداد بازی‌ها', p.rounds),
+            ('مسافت کل به متر', p.totalMeters),
+            ('سکه‌های کسب‌شده', p.earned),
+            ('بلندترین زنجیره', p.longestChain),
+            ('مأموریت کامل', p.goals),
+          ])
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(row.$1),
+              trailing: Text(
+                '${row.$2}',
+                style: const TextStyle(color: Color(gold), fontSize: 18),
+              ),
+            ),
+          button('پنج رکورد برتر', () => change(PageMode.ranks)),
+          button('منوی اصلی', back),
+        ],
+      ),
       PageMode.ranks => Column(
         children: [
           title('پنج رکورد برتر'),
@@ -326,7 +387,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                   ],
                 ),
               ),
-              MissionStrip(r.missions, r.time),
+              if (p.showGoals) MissionStrip(r.missions, r.time),
               if (r.combo >= 2 || r.shield || r.boost > 0 || r.magnet > 0)
                 ColoredBox(
                   color: const Color(ink),

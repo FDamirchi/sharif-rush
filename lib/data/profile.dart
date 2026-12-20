@@ -9,12 +9,21 @@ class Profile {
   static Future<Profile> load() async =>
       Profile(await channel.invokeMethod<String>('read'));
   int coins = 0, runner = 0, chaser = 3;
+  bool shake = true, showGoals = true;
+  int rounds = 0, totalMeters = 0, earned = 0, longestChain = 0, goals = 0;
   final owned = {0, 3};
   final records = <int>[];
   int get best => records.isEmpty ? 0 : records.first;
   Profile([String? raw]) {
     if (raw == null) return;
     final map = jsonDecode(raw) as Map<String, dynamic>;
+    shake = map['shake'] ?? true;
+    showGoals = map['showGoals'] ?? true;
+    rounds = map['rounds'] ?? 0;
+    totalMeters = map['totalMeters'] ?? 0;
+    earned = map['earned'] ?? 0;
+    longestChain = map['longestChain'] ?? 0;
+    goals = map['goals'] ?? 0;
     coins = map['coins'];
     runner = map['runner'];
     chaser = map['chaser'];
@@ -29,6 +38,13 @@ class Profile {
       'chaser': chaser,
       'owned': owned.toList(),
       'records': records,
+      'shake': shake,
+      'showGoals': showGoals,
+      'rounds': rounds,
+      'totalMeters': totalMeters,
+      'earned': earned,
+      'longestChain': longestChain,
+      'goals': goals,
     });
     return _writes = _writes.catchError((Object _) {}).then((_) async {
       if (await channel.invokeMethod<bool>('write', json) != true)
@@ -36,7 +52,18 @@ class Profile {
     });
   }
 
-  void finish(int score) {
+  void finish(
+    int score, {
+    int meters = 0,
+    int roundCoins = 0,
+    int chain = 0,
+    int completed = 0,
+  }) {
+    rounds++;
+    totalMeters += meters;
+    earned += roundCoins;
+    longestChain = max(longestChain, chain);
+    goals += completed;
     records.add(max(0, score));
     records.sort((a, b) => b.compareTo(a));
     if (records.length > 5) records.removeLast();

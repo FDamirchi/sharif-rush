@@ -8,11 +8,18 @@ import 'vista.dart';
 import 'run.dart';
 
 class RushGame extends FlameGame {
-  RushGame(this.runner, this.chaser, this.onCoins, this.onEnd, {int? seed})
-    : run = Run(seed) {
+  RushGame(
+    this.runner,
+    this.chaser,
+    this.onCoins,
+    this.onEnd, {
+    int? seed,
+    this.shake = true,
+  }) : run = Run(seed) {
     pauseWhenBackgrounded = false;
   }
   final int runner, chaser;
+  final bool shake;
   final void Function(int) onCoins;
   final VoidCallback onEnd;
   final Run run;
@@ -80,7 +87,7 @@ class RushGame extends FlameGame {
   @override
   void renderTree(Canvas canvas) {
     final impact = run.hit / .35;
-    if (impact <= 0 || run.over) {
+    if (!shake || impact <= 0 || run.over) {
       super.renderTree(canvas);
       return;
     }

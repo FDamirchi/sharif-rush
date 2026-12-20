@@ -109,29 +109,44 @@ class Art {
   }
 
   void person(int id, double t, {bool sliding = false, bool jumping = false}) {
-    final stride = jumping ? .83 : sin(t * (id.isEven ? 15 : 16));
+    final phase = t * (id.isEven ? 15 : 16);
+    final stride = jumping ? .83 : sin(phase);
     final coat = coats[id];
     c.save();
     if (sliding) {
       c.scale(1.16, .54);
       c.skew(-.28, 0);
     }
-    c.translate(0, -stride.abs() * 2);
+    c.translate(stride * 1.6, -stride.abs() * 3);
+    c.rotate(stride * .033);
     for (final side in [-1.0, 1.0]) {
       final foot = side * 9 + stride * 3;
       final rise = jumping
           ? (side > 0 ? 13.0 : 5.0)
           : max(0.0, side * stride * 13);
-      line(side * 5, -28, foot, -6 - rise, 13, ink);
-      line(side * 5, -28, foot, -6 - rise, 8, 0xff304c77);
-      line(side * 6, -25, foot, -12 - rise, 2, 0xff537ab0);
+      final knee = side * (7 + rise * .43);
+      final hip = side * 5;
+      final bend = -17 - rise * .25;
+      for (final outline in [true, false]) {
+        final width = outline ? 13.0 : 8.0;
+        final color = outline ? ink : 0xff304c77;
+        line(hip, -28, knee, bend, width, color);
+        line(knee, bend, foot, -6 - rise, width, color);
+      }
+      line(hip, -25, knee, bend, 2, 0xff537ab0);
       rect(foot - 7, -10 - rise, 15, 12, ink, 5);
       rect(foot - 5, -9 - rise, 11, 8, white, 3);
       rect(foot - 4, -6 - rise, 9, 4, 0xfffc6135, 1.5);
       final hand = side * (jumping ? 24 : 19);
       final hy = jumping ? -57.0 : -33 + stride * side * 9;
-      line(side * 10, -49, hand, hy, 14, ink);
-      line(side * 10, -49, hand, hy, 10, coat);
+      final elbow = side * (jumping ? 19.0 : 21 + 2 * cos(phase));
+      final ey = jumping ? -50.0 : -40 + side * stride * 4;
+      for (final outline in [true, false]) {
+        final width = outline ? 14.0 : 10.0;
+        final color = outline ? ink : coat;
+        line(side * 10, -49, elbow, ey, width, color);
+        line(elbow, ey, hand, hy, width, color);
+      }
       dot(hand, hy, 5, ink);
       dot(hand, hy, 3.8, 0xffe7a067);
     }

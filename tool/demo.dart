@@ -58,10 +58,19 @@ void main() {
         t.widget<GameWidget>(find.byType(GameWidget<RushGame>)).game
             as RushGame;
     expect(game.run.coins, greaterThan(0));
-    await swipe(90);
-    await record(18);
-    await swipe(-90);
-    await record(18);
+    while (game.run.bestCombo < 3 && frame < 360) {
+      final prizes = game.run.drops.where(
+        (d) => !d.kind.obstacle && d.distance > 0,
+      );
+      if (prizes.isNotEmpty) {
+        final lane = prizes.first.lane;
+        if (game.run.target != lane)
+          await swipe(lane > game.run.target ? 100 : -100);
+      }
+      await record(4);
+    }
+    expect(game.run.bestCombo, greaterThanOrEqualTo(3));
+    await record(13);
     await t.tap(find.byTooltip('توقف'));
     await record(26);
     await t.tap(find.text('ادامه'));

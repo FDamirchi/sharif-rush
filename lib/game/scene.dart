@@ -77,6 +77,25 @@ class RushGame extends FlameGame {
     }
   }
 
+  @override
+  void renderTree(Canvas canvas) {
+    final impact = run.hit / .35;
+    if (impact <= 0 || run.over) {
+      super.renderTree(canvas);
+      return;
+    }
+    // Move the scene under a fixed HUD. Overscan keeps the edges covered.
+    canvas.save();
+    canvas.translate(size.x / 2, size.y / 2);
+    canvas.scale(1 + .03 * impact);
+    canvas.translate(
+      -size.x / 2 + size.x * .010 * impact * sin(95 * run.hit),
+      -size.y / 2 + size.y * .004 * impact * sin(70 * run.hit),
+    );
+    super.renderTree(canvas);
+    canvas.restore();
+  }
+
   void freeze() {
     run.paused = true;
     pauseEngine();
@@ -133,31 +152,65 @@ class Traffic extends Layer {
 class Actor extends Layer {
   Actor(super.g, this.player);
   final bool player;
+  double _follow = 1;
+  double _lean = 0;
+  @override
+  void update(double dt) {
+    super.update(dt);
+    _follow += (r.x - _follow) * (1 - exp(-10 * dt));
+    final turn = player ? r.target - r.x : r.x - _follow;
+    _lean += (turn.clamp(-1.0, 1.0) * .19 - _lean) * (1 - exp(-17 * dt));
+  }
+
   @override
   void render(Canvas c) {
     final a = Art(c);
-    final x = center(r.x, 1);
+    final x = center(player ? r.x : _follow, 1);
     final feet = player ? y(1) : h * (.94 - .04 * r.immune / 1.5);
     a.at(x, feet, unit, () {
-      a.rect(-23, -4, 46, 9, 0x55122339, 5);
+      a.oval(0, 0, player ? 46 - 18 * r.lift : 46, 9, 0x55122339);
+      if (r.time > 0 && !(player && r.jump > 0)) {
+        for (int i = 0; i < 5; i++) {
+          final age = (r.meters * .52 + i * .2) % 1;
+          final side = i.isEven ? 1 : -1;
+          a.oval(
+            side * (8 + 13 * age),
+            3 + age * 18,
+            5 * (1 - age),
+            9 * (1 - age),
+            0x66ffffff,
+          );
+        }
+      }
       if (player) {
         if (r.hit > 0)
           a.rect(-w / unit, -h / unit, w * 2 / unit, h * 2 / unit, 0x25ff3636);
         if (r.flash > 0) {
-          final rise = (.55 - r.flash) * 100;
-          a.label(
-            r.lastValue > 0 ? '+${r.lastValue}' : 'POWER',
-            0,
-            -98 - rise,
-            23,
-            gold,
-          );
-          for (int i = 0; i < 8; i++) {
-            a.dot(
-              cos(i * pi / 4) * (27 + rise),
-              -38 + sin(i * pi / 4) * (27 + rise),
-              3,
-              gold,
+          final t = 1 - r.flash / .55;
+          final color = r.lastValue > 0 ? gold : mint;
+          final chain = r.lastValue > 0 && r.chainReward > 0;
+          final caption = r.lastValue == 0
+              ? 'POWER'
+              : chain
+              ? '×${r.combo}  +${r.chainReward} امتیاز'
+              : '+${r.lastValue}';
+          final y = -109 - 38 * t;
+          final width = chain ? 120.0 : 78.0;
+          a.rect(-width / 2, y - 14, width, 28, ink, 14);
+          a.label(caption, 0, y, 16, color);
+          for (int i = 0; i < 16; i++) {
+            final angle = i * pi / 8 + .17;
+            final radius = 19 + (i.isEven ? 74 : 55) * t;
+            final dx = cos(angle) * radius;
+            final dy = -42 + sin(angle) * radius - 62 * t + 96 * t * t;
+            final length = 8 * (1 - t);
+            a.line(
+              dx,
+              dy,
+              dx + length * cos(angle),
+              dy + length * sin(angle),
+              max(.1, 3.8 * (1 - t)),
+              i % 3 == 0 ? white : color,
             );
           }
         }
@@ -175,9 +228,10 @@ class Actor extends Layer {
           );
         }
       }
+      c.rotate(_lean);
       a.person(
         player ? g.runner : g.chaser,
-        r.time,
+        r.meters * .084 + (player ? 0 : .11),
         sliding: player && r.slide > 0,
         jumping: player && r.jump > 0,
       );

@@ -108,10 +108,19 @@ class Art {
     c.restore();
   }
 
-  void person(int id, double t, {bool sliding = false, bool jumping = false}) {
+  void person(
+    int id,
+    double t, {
+    bool sliding = false,
+    bool jumping = false,
+    int outfit = 0,
+  }) {
     final phase = t * (id.isEven ? 15 : 16);
     final stride = jumping ? .83 : sin(phase);
-    final coat = coats[id];
+    final suit = id < 3 ? outfit : 0;
+    final coat = [coats[id], 0xff00c8e8, 0xffff5c32, 0xff9453f6][suit];
+    final pack = [0xffffde54, 0xffe6ffff, 0xffffdb64, 0xff70ffd4][suit];
+    final trim = [0xffed5923, 0xff1762ce, 0xffdc2363, 0xff273175][suit];
     c.save();
     if (sliding) {
       c.scale(1.16, .54);
@@ -159,14 +168,28 @@ class Art {
       -47,
       24,
       26,
-      id < 3 ? 0xffffde54 : 0xff5d7fab,
-      id < 3 ? 0xffed5923 : 0xff34455e,
+      id < 3 ? pack : 0xff5d7fab,
+      id < 3 ? trim : 0xff34455e,
       6,
     );
     rect(-10, -34, 20, 11, ink, 4);
-    rect(-9, -32, 18, 8, id < 3 ? 0xffe76c23 : coat, 3);
+    rect(-9, -32, 18, 8, id < 3 ? trim : coat, 3);
     rect(-8, -32, 16, 2, white, 1);
     poly([-3, -43, 3, -43, 1, -40, 4, -40, -3, -35, -1, -39, -4, -39], white);
+    if (suit > 0) {
+      for (final side in [-1.0, 1.0]) {
+        line(side * 15, -48, side * 15, -30, 2, pack);
+      }
+      if (suit == 1) {
+        for (final x in [-5.0, 0.0, 5.0]) {
+          line(x - 1, -26, x + 1, -30, 2, white);
+        }
+      } else if (suit == 2) {
+        dot(0, -28, 3, pack);
+      } else {
+        poly([-7, -31, 0, -28, 7, -31, 0, -25], mint);
+      }
+    }
     for (final side in [-1, 1]) {
       dot(16 * side, -63, 5, ink);
       dot(16 * side, -63, 3, 0xffec9e6d);
@@ -557,7 +580,8 @@ class Art {
 }
 
 class RushBanner extends CustomPainter {
-  RushBanner(this.runner, this.chaser);
+  RushBanner(this.runner, this.chaser, {this.outfit = 0});
+  final int outfit;
   final int runner, chaser;
   @override
   void paint(Canvas canvas, Size size) {
@@ -578,7 +602,11 @@ class RushBanner extends CustomPainter {
         x,
         224,
         x == 104 ? 1.09 : 1.26,
-        () => a.person(x == 104 ? chaser : runner, x == 104 ? .06 : .3),
+        () => a.person(
+          x == 104 ? chaser : runner,
+          x == 104 ? .06 : .3,
+          outfit: outfit,
+        ),
       );
     }
     canvas.restore();
@@ -586,5 +614,5 @@ class RushBanner extends CustomPainter {
 
   @override
   bool shouldRepaint(RushBanner old) =>
-      old.runner != runner || old.chaser != chaser;
+      old.runner != runner || old.chaser != chaser || old.outfit != outfit;
 }

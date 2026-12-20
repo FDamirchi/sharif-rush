@@ -15,11 +15,13 @@ class RushGame extends FlameGame {
     this.onEnd, {
     int? seed,
     this.shake = true,
+    this.outfit = 0,
   }) : run = Run(seed) {
     pauseWhenBackgrounded = false;
   }
   final int runner, chaser;
   final bool shake;
+  final int outfit;
   final void Function(int) onCoins;
   final VoidCallback onEnd;
   final Run run;
@@ -239,6 +241,7 @@ class Actor extends Layer {
       a.person(
         player ? g.runner : g.chaser,
         r.meters * .084 + (player ? 0 : .11),
+        outfit: player ? g.outfit : 0,
         sliding: player && r.slide > 0,
         jumping: player && r.jump > 0,
       );

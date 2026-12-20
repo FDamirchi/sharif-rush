@@ -1,3 +1,5 @@
+import 'game/run_hud.dart';
+import 'shop.dart';
 import 'audio/rush_sound.dart';
 import 'game/mission_widgets.dart';
 import 'package:flutter/material.dart';
@@ -104,6 +106,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       },
       seed: widget.seed,
       shake: p.shake,
+      outfit: p.outfit,
     );
     change(PageMode.run);
   }
@@ -152,99 +155,127 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       Text(key, style: const TextStyle(color: Color(white), fontSize: 13)),
     ],
   );
-  Widget stats() => Row(
-    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-    children: [stat('رکورد', p.best), stat('سکه', p.coins)],
-  );
   Widget menu() => Column(
     mainAxisSize: MainAxisSize.min,
     children: [
-      const Text(
-        'SHARIF',
-        style: TextStyle(
-          fontSize: 34,
-          letterSpacing: 6,
-          height: 1,
-          color: Color(mint),
+      const FittedBox(
+        child: Row(
+          textDirection: TextDirection.ltr,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'SHARIF ',
+              style: TextStyle(
+                color: Color(mint),
+                fontSize: 32,
+                letterSpacing: 1.1,
+              ),
+            ),
+            Text(
+              'RUSH',
+              style: TextStyle(
+                color: Color(gold),
+                fontSize: 42,
+                fontStyle: FontStyle.italic,
+                shadows: [
+                  Shadow(color: Color(0xffce5031), offset: Offset(0, 3)),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
-      Transform.rotate(
-        angle: -.055,
-        child: const Text(
-          'RUSH',
-          style: TextStyle(
-            fontSize: 65,
-            height: 1.15,
-            fontStyle: FontStyle.italic,
-            color: Color(gold),
-            shadows: [Shadow(color: Color(0xffcd5538), offset: Offset(0, 5))],
-          ),
-        ),
-      ),
-      const SizedBox(height: 14),
+      const SizedBox(height: 12),
       AspectRatio(
         aspectRatio: 2,
-        child: CustomPaint(painter: RushBanner(p.runner, p.chaser)),
+        child: CustomPaint(
+          painter: RushBanner(p.runner, p.chaser, outfit: p.outfit),
+        ),
       ),
-      stats(),
+      const SizedBox(height: 10),
+      Row(
+        children: [
+          for (final entry in [
+            (Icons.emoji_events_rounded, 'رکورد', p.best),
+            (Icons.monetization_on, 'سکه', p.coins),
+          ])
+            Expanded(
+              child: Container(
+                margin: const EdgeInsets.symmetric(horizontal: 3),
+                padding: const EdgeInsets.all(9),
+                decoration: BoxDecoration(
+                  color: const Color(0xff1d3354),
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(entry.$1, size: 20, color: const Color(gold)),
+                      Text(
+                        ' ${entry.$2}  ${entry.$3}',
+                        style: const TextStyle(color: Color(white)),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
       button('شروع بازی', start, main: true),
-      button('فروشگاه و شخصیت‌ها', () => change(PageMode.shop)),
-      button('آمار من', () => change(PageMode.stats)),
-      button('تنظیمات', () => change(PageMode.settings)),
+      const SizedBox(height: 10),
+      Row(
+        children: [
+          for (final entry in [
+            (Icons.storefront_rounded, 'فروشگاه', PageMode.shop),
+            (Icons.bar_chart_rounded, 'آمار من', PageMode.stats),
+            (Icons.settings_rounded, 'تنظیمات', PageMode.settings),
+          ])
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 3),
+                child: Material(
+                  color: const Color(0xff294568),
+                  borderRadius: BorderRadius.circular(16),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () => change(entry.$3),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 11,
+                        horizontal: 3,
+                      ),
+                      child: Column(
+                        children: [
+                          Icon(entry.$1, color: const Color(mint)),
+                          const SizedBox(height: 4),
+                          FittedBox(
+                            child: Text(
+                              entry.$2,
+                              style: const TextStyle(fontSize: 13),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
       const SizedBox(height: 16),
       const Text(
-        'برای تغییر مسیر به چپ یا راست بکش\nبالا برای پرش  •  پایین برای سر خوردن',
+        'چپ و راست برای تغییر مسیر\nبالا برای پرش  •  پایین برای سر خوردن',
         textAlign: TextAlign.center,
         style: TextStyle(fontSize: 13, color: Color(0xffc2d4eb)),
       ),
     ],
   );
-  Widget shop() => Column(
-    children: [
-      title('انتخاب شخصیت'),
-      Text(
-        'موجودی  ${p.coins} سکه',
-        style: const TextStyle(color: Color(gold)),
-      ),
-      for (int id = 0; id < 6; id++) ...[
-        if (id % 3 == 0)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Text(
-              id == 0 ? 'دونده' : 'تعقیب‌کننده',
-              style: const TextStyle(color: Color(mint)),
-            ),
-          ),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: CustomPaint(
-            size: const Size(38, 52),
-            painter: Portraits([id]),
-          ),
-          title: Text(Profile.names[id]),
-          trailing: FilledButton(
-            onPressed:
-                id == p.runner ||
-                    id == p.chaser ||
-                    (!p.owned.contains(id) && p.coins < Profile.prices[id])
-                ? null
-                : () {
-                    setState(() => p.choose(id));
-                    persist();
-                  },
-            child: Text(
-              id == p.runner || id == p.chaser
-                  ? 'فعال'
-                  : p.owned.contains(id)
-                  ? 'انتخاب'
-                  : '${Profile.prices[id]} سکه',
-            ),
-          ),
-        ),
-      ],
-      button('منوی اصلی', back),
-    ],
-  );
+  Widget shop() =>
+      Column(children: [CampusShop(p, persist), button('منوی اصلی', back)]);
   Widget panel() {
     final over = mode == PageMode.over;
     return switch (mode) {
@@ -345,69 +376,6 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     };
   }
 
-  Widget hud(RushGame g) => SafeArea(
-    child: Align(
-      alignment: Alignment.topCenter,
-      child: ValueListenableBuilder<int>(
-        valueListenable: g.hud,
-        builder: (context, _, child) {
-          final r = g.run;
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                margin: const EdgeInsets.all(9),
-                decoration: BoxDecoration(
-                  color: const Color(ink),
-                  borderRadius: BorderRadius.circular(19),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    IconButton(
-                      onPressed: pause,
-                      tooltip: 'توقف',
-                      icon: const Icon(Icons.pause_rounded),
-                    ),
-                    Row(
-                      children: [
-                        for (int i = 0; i < 3; i++)
-                          Icon(
-                            Icons.favorite,
-                            size: 18,
-                            color: Color(i < r.lives ? red : 0xff506080),
-                          ),
-                      ],
-                    ),
-                    Text('${r.score} امتیاز'),
-                    Text(
-                      '${r.coins} سکه',
-                      style: const TextStyle(color: Color(gold)),
-                    ),
-                  ],
-                ),
-              ),
-              if (p.showGoals) MissionStrip(r.missions, r.time),
-              if (r.combo >= 2 || r.shield || r.boost > 0 || r.magnet > 0)
-                ColoredBox(
-                  color: const Color(ink),
-                  child: Text(
-                    [
-                      if (r.combo >= 2) ' زنجیره ${r.combo} ',
-                      if (r.shield) ' سپر ',
-                      if (r.magnet > 0) ' آهنربا ${r.magnet.ceil()} ',
-                      if (r.boost > 0) ' دوبرابر ${r.boost.ceil()} ',
-                    ].join(' • '),
-                    style: const TextStyle(color: Color(mint), fontSize: 12),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-            ],
-          );
-        },
-      ),
-    ),
-  );
   @override
   Widget build(BuildContext context) => PopScope(
     canPop: mode == PageMode.home,
@@ -472,7 +440,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                   ),
                 ),
               ),
-              hud(g),
+              RunHud(g, onPause: pause, showGoals: p.showGoals),
             ],
           ] else
             const DecoratedBox(
@@ -506,7 +474,10 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                         ),
                         borderRadius: BorderRadius.circular(30),
                       ),
-                      child: panel(),
+                      child: Material(
+                        type: MaterialType.transparency,
+                        child: panel(),
+                      ),
                     ),
                   ),
                 ),
@@ -524,27 +495,4 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       ),
     ),
   );
-}
-
-class Portraits extends CustomPainter {
-  Portraits(this.ids);
-  final List<int> ids;
-  @override
-  void paint(Canvas canvas, Size size) {
-    final a = Art(canvas);
-    for (final e in ids.indexed) {
-      a.at(
-        size.width * (e.$1 + 1) / (ids.length + 1),
-        size.height * .92,
-        size.height / 94,
-        () {
-          a.rect(-26, -3, 52, 9, 0x77000000, 6);
-          a.person(e.$2, .07);
-        },
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(Portraits oldDelegate) => true;
 }

@@ -11,6 +11,21 @@ class Profile {
   int coins = 0, runner = 0, chaser = 3;
   bool shake = true, showGoals = true;
   int rounds = 0, totalMeters = 0, earned = 0, longestChain = 0, goals = 0;
+  static const outfits = ['دانشجویی', 'موج آبی', 'غروب', 'شب نئونی'];
+  static const outfitPrices = [0, 90, 160, 250];
+  int outfit = 0;
+  final wardrobe = {0};
+  bool wear(int id) {
+    if (id < 0 || id >= outfits.length) return false;
+    if (!wardrobe.contains(id)) {
+      if (coins < outfitPrices[id]) return false;
+      coins -= outfitPrices[id];
+      wardrobe.add(id);
+    }
+    outfit = id;
+    return true;
+  }
+
   final owned = {0, 3};
   final records = <int>[];
   int get best => records.isEmpty ? 0 : records.first;
@@ -24,6 +39,13 @@ class Profile {
     earned = map['earned'] ?? 0;
     longestChain = map['longestChain'] ?? 0;
     goals = map['goals'] ?? 0;
+    wardrobe.addAll(List<int>.from(map['wardrobe'] ?? []));
+    final selected = map['outfit'] ?? 0;
+    if (wardrobe.contains(selected) &&
+        selected is int &&
+        selected >= 0 &&
+        selected < outfits.length)
+      outfit = selected;
     coins = map['coins'];
     runner = map['runner'];
     chaser = map['chaser'];
@@ -38,6 +60,8 @@ class Profile {
       'chaser': chaser,
       'owned': owned.toList(),
       'records': records,
+      'outfit': outfit,
+      'wardrobe': wardrobe.toList(),
       'shake': shake,
       'showGoals': showGoals,
       'rounds': rounds,

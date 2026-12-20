@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flame/game.dart' show GameWidget;
 import 'data/profile.dart';
-import 'game/art.dart';
+import 'game/vista.dart';
 import 'game/scene.dart';
 
 Future<void> main() async {
@@ -174,9 +174,9 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         ),
       ),
       const SizedBox(height: 14),
-      CustomPaint(
-        size: const Size(220, 100),
-        painter: Portraits([p.chaser, p.runner]),
+      AspectRatio(
+        aspectRatio: 2,
+        child: CustomPaint(painter: RushBanner(p.runner, p.chaser)),
       ),
       stats(),
       const SoundControls(),

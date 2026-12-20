@@ -1,3 +1,4 @@
+import 'audio/rush_sound.dart';
 import 'game/mission_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -51,12 +52,14 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    RushSound.load();
     WidgetsBinding.instance.addObserver(this);
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    RushSound.state('home');
     super.dispose();
   }
 
@@ -77,6 +80,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   void change(PageMode value) => setState(() {
     origin = null;
     mode = value;
+    RushSound.state(value.name);
   });
   void start() {
     game = RushGame(
@@ -175,6 +179,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         painter: Portraits([p.chaser, p.runner]),
       ),
       stats(),
+      const SoundControls(),
       button('شروع بازی', start, main: true),
       button('فروشگاه و شخصیت‌ها', () => change(PageMode.shop)),
       button('پنج رکورد برتر', () => change(PageMode.ranks)),
@@ -262,6 +267,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
             ],
           ),
           MissionSummary(game!.run.missions),
+          const SoundControls(),
           if (!over)
             button('ادامه', () {
               game!.resumeRun();

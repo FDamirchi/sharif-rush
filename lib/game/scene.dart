@@ -1,3 +1,4 @@
+import '../audio/rush_sound.dart';
 import 'dart:math';
 import 'dart:ui';
 import 'package:flame/components.dart';
@@ -34,7 +35,23 @@ class RushGame extends FlameGame {
     final old = run.score;
     final lives = run.lives;
     final shield = run.shield;
+    final rewards = run.missions.earned;
+    final previousMagnet = run.magnet;
+    final previousBoost = run.boost;
+    final previousFlash = run.flash;
     run.tick(dt);
+    if (!run.over) {
+      if (run.lives < lives) {
+        RushSound.effect('hit');
+      } else if (run.missions.earned > rewards) {
+        RushSound.effect('goal');
+      } else if (run.shield != shield || run.magnet > previousMagnet ||
+          run.boost > previousBoost || (run.flash > previousFlash && run.lastValue == 0)) {
+        RushSound.effect('power');
+      } else if (run.coins > before) {
+        RushSound.effect('coin');
+      }
+    }
     super.update(dt);
     if (before != run.coins) onCoins(run.coins - before);
     if (old != run.score ||

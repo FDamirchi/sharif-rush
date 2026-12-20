@@ -267,6 +267,10 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
             ],
           ),
           MissionSummary(game!.run.missions),
+          Text(
+            'بهترین زنجیره  ${game!.run.bestCombo}   •   ${game!.run.comboPoints} امتیاز اضافه',
+            style: const TextStyle(fontSize: 12, color: Color(gold)),
+          ),
           const SoundControls(),
           if (!over)
             button('ادامه', () {
@@ -323,16 +327,18 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                 ),
               ),
               MissionStrip(r.missions, r.time),
-              if (r.shield || r.boost > 0 || r.magnet > 0)
+              if (r.combo >= 2 || r.shield || r.boost > 0 || r.magnet > 0)
                 ColoredBox(
                   color: const Color(ink),
                   child: Text(
                     [
+                      if (r.combo >= 2) ' زنجیره ${r.combo} ',
                       if (r.shield) ' سپر ',
                       if (r.magnet > 0) ' آهنربا ${r.magnet.ceil()} ',
                       if (r.boost > 0) ' دوبرابر ${r.boost.ceil()} ',
                     ].join(' • '),
-                    style: const TextStyle(color: Color(mint)),
+                    style: const TextStyle(color: Color(mint), fontSize: 12),
+                    textAlign: TextAlign.center,
                   ),
                 ),
             ],

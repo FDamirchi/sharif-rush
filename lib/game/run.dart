@@ -68,7 +68,12 @@ class Run {
   int target = 1, lives = 3, coins = 0, bonus = 0, lastValue = 0;
   bool shield = false, paused = false;
   bool get over => lives == 0;
-  int get score => meters.floor() + bonus;
+  static const comboWindow = 3.2;
+  int combo = 0, bestCombo = 0, comboPoints = 0;
+  double comboLeft = 0;
+  int get score => meters.floor() + bonus + comboPoints;
+  int get chainReward => ((combo - 2) * 5).clamp(0, 20).toInt();
+
   double get speed => min(20.0, 10 + time * .16);
   double get lift => sin(pi * jump / .72);
   void swipe(double dx, double dy) {
@@ -98,6 +103,8 @@ class Run {
   void _advance(double dt) {
     time += dt;
     double decay(double t) => max(0.0, t - dt);
+    comboLeft = decay(comboLeft);
+    if (comboLeft == 0) combo = 0;
     immune = decay(immune);
     jump = decay(jump);
     slide = decay(slide);
@@ -139,6 +146,8 @@ class Run {
         return;
       }
       lives--;
+      combo = 0;
+      comboLeft = 0;
       missions.loseLife(meters);
       immune = 1.5;
       hit = .35;
@@ -147,7 +156,13 @@ class Run {
     flash = .55;
     lastValue = k.value;
     coins += k.value;
-    if (k.value > 0) missions.collect();
+    if (k.value > 0) {
+      missions.collect();
+      combo++;
+      bestCombo = max(bestCombo, combo);
+      comboLeft = comboWindow;
+      comboPoints += chainReward;
+    }
     bonus += k.value * (boost > 0 ? 2 : 1);
     if (k == Kind.shield) shield = true;
     if (k == Kind.magnet) magnet = 8;

@@ -35,6 +35,7 @@ void main() {
   testWidgets('background stays paused, back, restart and menu', (t) async {
     await t.pumpWidget(RushApp(Profile(), seed: 2));
     Future<void> tap(String s) async {
+      await t.ensureVisible(find.text(s));
       await t.tap(find.text(s));
       await t.pump();
       await t.pump(const Duration(milliseconds: 80));

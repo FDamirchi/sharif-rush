@@ -16,6 +16,8 @@ class RushGame extends FlameGame {
   final void Function(int) onCoins;
   final VoidCallback onEnd;
   final Run run;
+  final countdown = ValueNotifier<int>(3);
+  double _readyLeft = 3;
   final hud = ValueNotifier<int>(0);
   @override
   Future<void> onLoad() async {
@@ -31,6 +33,14 @@ class RushGame extends FlameGame {
   @override
   void update(double dt) {
     if (run.paused || run.over) return;
+    // Let Flame mount the scenery while all gameplay clocks stay still.
+    if (_readyLeft > 0) {
+      super.update(0);
+      _readyLeft = max(0.0, _readyLeft - dt);
+      countdown.value = _readyLeft.ceil();
+      if (_readyLeft == 0) RushSound.state('run');
+      return;
+    }
     final before = run.coins;
     final old = run.score;
     final lives = run.lives;
@@ -45,8 +55,10 @@ class RushGame extends FlameGame {
         RushSound.effect('hit');
       } else if (run.missions.earned > rewards) {
         RushSound.effect('goal');
-      } else if (run.shield != shield || run.magnet > previousMagnet ||
-          run.boost > previousBoost || (run.flash > previousFlash && run.lastValue == 0)) {
+      } else if (run.shield != shield ||
+          run.magnet > previousMagnet ||
+          run.boost > previousBoost ||
+          (run.flash > previousFlash && run.lastValue == 0)) {
         RushSound.effect('power');
       } else if (run.coins > before) {
         RushSound.effect('coin');
@@ -71,6 +83,8 @@ class RushGame extends FlameGame {
   }
 
   void resumeRun() {
+    _readyLeft = 3;
+    countdown.value = 3;
     run.paused = false;
     resumeEngine();
   }

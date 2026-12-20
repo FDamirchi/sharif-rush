@@ -80,7 +80,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   void change(PageMode value) => setState(() {
     origin = null;
     mode = value;
-    RushSound.state(value.name);
+    RushSound.state(value == PageMode.run ? 'ready' : value.name);
   });
   void start() {
     game = RushGame(
@@ -362,7 +362,8 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
             if (mode == PageMode.run) ...[
               GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onPanDown: (d) => origin = d.localPosition,
+                onPanDown: (d) =>
+                    origin = g.countdown.value == 0 ? d.localPosition : null,
                 onPanUpdate: (d) {
                   if (origin == null) return;
                   final delta = d.localPosition - origin!;
@@ -371,6 +372,44 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                     origin = null;
                   }
                 },
+              ),
+              IgnorePointer(
+                child: Center(
+                  child: ValueListenableBuilder<int>(
+                    valueListenable: g.countdown,
+                    builder: (_, number, child) => number == 0
+                        ? const SizedBox.shrink()
+                        : TweenAnimationBuilder<double>(
+                            key: ValueKey(number),
+                            tween: Tween(begin: .72, end: 1.0),
+                            curve: Curves.easeOutBack,
+                            duration: const Duration(milliseconds: 260),
+                            builder: (_, scale, badge) =>
+                                Transform.scale(scale: scale, child: badge),
+                            child: Container(
+                              width: 106,
+                              height: 106,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: const Color(ink),
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  width: 5,
+                                  color: const Color(mint),
+                                ),
+                              ),
+                              child: Text(
+                                '$number',
+                                style: const TextStyle(
+                                  fontSize: 56,
+                                  height: 1,
+                                  color: Color(gold),
+                                ),
+                              ),
+                            ),
+                          ),
+                  ),
+                ),
               ),
               hud(g),
             ],

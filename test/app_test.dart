@@ -46,6 +46,16 @@ void main() {
         t.widget<GameWidget>(find.byType(GameWidget<RushGame>)).game
             as RushGame;
     final g = current();
+    expect(g.countdown.value, 3);
+    await t.dragFrom(const Offset(300, 300), const Offset(100, 0));
+    await t.pump(const Duration(milliseconds: 1100));
+    expect(g.countdown.value, 2);
+    expect(g.run.target, 1);
+    expect(g.run.time, 0);
+    await t.pump(const Duration(seconds: 1));
+    expect(g.countdown.value, 1);
+    await t.pump(const Duration(seconds: 1));
+    expect(g.countdown.value, 0);
     await t.dragFrom(const Offset(300, 300), const Offset(100, 0));
     await t.pump();
     expect(g.run.target, 2);
@@ -53,7 +63,10 @@ void main() {
     t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await t.pump();
     expect(g.paused, isTrue);
+    final stoppedAt = g.run.time;
     await tap('ادامه');
+    expect(g.countdown.value, 3);
+    expect(g.run.time, stoppedAt);
     expect(g.paused, isFalse);
     await t.binding.handlePopRoute();
     await t.pump();

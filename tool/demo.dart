@@ -53,7 +53,7 @@ void main() {
 
     await record(32);
     await t.tap(find.text('شروع بازی'));
-    await record(50);
+    await record(110);
     final game =
         t.widget<GameWidget>(find.byType(GameWidget<RushGame>)).game
             as RushGame;
@@ -65,7 +65,7 @@ void main() {
     await t.tap(find.byTooltip('توقف'));
     await record(26);
     await t.tap(find.text('ادامه'));
-    await record(8);
+    await record(68);
     while (!game.run.over && frame < 1010) {
       final r = game.run;
       final obstacles = r.drops.where((d) => d.kind.obstacle && d.distance > 0);

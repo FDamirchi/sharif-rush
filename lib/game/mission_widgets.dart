@@ -27,8 +27,8 @@ class MissionStrip extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 340),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
             decoration: BoxDecoration(
-              color: const Color(0xf0162744),
-              borderRadius: BorderRadius.circular(14),
+              color: const Color(0xf0462838),
+              borderRadius: BorderRadius.circular(4),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -46,8 +46,8 @@ class MissionStrip extends StatelessWidget {
                 const SizedBox(height: 4),
                 LinearProgressIndicator(
                   value: reward > 0 ? 1 : goal!.fraction,
-                  color: const Color(0xff39ddba),
-                  backgroundColor: const Color(0xff435576),
+                  color: const Color(0xffa4ea99),
+                  backgroundColor: const Color(0xff815340),
                   minHeight: 3,
                 ),
               ],
@@ -67,8 +67,8 @@ class MissionSummary extends StatelessWidget {
     margin: const EdgeInsets.only(top: 14),
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
-      color: const Color(0xff21395c),
-      borderRadius: BorderRadius.circular(14),
+      color: const Color(0xff613837),
+      borderRadius: BorderRadius.circular(4),
     ),
     child: Column(
       children: [
@@ -85,7 +85,7 @@ class MissionSummary extends StatelessWidget {
                   g.complete
                       ? Icons.check_circle
                       : Icons.radio_button_unchecked,
-                  color: g.complete ? const Color(0xff39ddba) : Colors.white54,
+                  color: g.complete ? const Color(0xffa4ea99) : Colors.white54,
                   size: 16,
                 ),
                 const SizedBox(width: 6),

@@ -1,87 +1,51 @@
 import 'dart:math';
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'run.dart';
 
-const ink = 0xff11203b,
-    white = 0xfffff8e9,
-    gold = 0xffffc136,
-    mint = 0xff55efcc,
-    red = 0xffff4f50;
+const ink = 0xff412637,
+    white = 0xfffff3d0,
+    gold = 0xffffca59,
+    mint = 0xffa4ea99,
+    red = 0xffff635b;
+const edge = 0xff301e34, bark = 0xff784135, sun = 0xffffdf88, leaf = 0xff317252;
 const coats = [
-  0xff316eff,
-  0xfffc426d,
-  0xff03b690,
-  0xff314566,
-  0xff9958db,
-  0xffff6626,
+  0xff388cc7,
+  0xffe25265,
+  0xff229576,
+  0xff495573,
+  0xff9461aa,
+  0xffee7738,
 ];
 
 class Art {
   Art(this.c);
   final Canvas c;
-  final p = Paint();
-  Paint fill(int color) => p
-    ..shader = null
-    ..color = Color(color)
-    ..style = PaintingStyle.fill;
+  final p = Paint()
+    ..isAntiAlias = false
+    ..filterQuality = FilterQuality.none;
   void rect(num x, num y, num w, num h, int color, [double r = 0]) {
-    c.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(x.toDouble(), y.toDouble(), w.toDouble(), h.toDouble()),
-        Radius.circular(r),
-      ),
-      fill(color),
+    c.drawRect(
+      Rect.fromLTWH(x.toDouble(), y.toDouble(), w.toDouble(), h.toDouble()),
+      p..color = Color(color),
     );
   }
 
-  void dot(num x, num y, num radius, int color) => c.drawCircle(
-    Offset(x.toDouble(), y.toDouble()),
-    radius.toDouble(),
-    fill(color),
-  );
-  void oval(double x, double y, double w, double h, int color) => c.drawOval(
-    Rect.fromCenter(center: Offset(x, y), width: w, height: h),
-    fill(color),
-  );
-  void line(double x, double y, double u, double v, double width, int color) {
-    c.drawLine(
-      Offset(x, y),
-      Offset(u, v),
-      fill(color)
-        ..strokeWidth = width
-        ..strokeCap = StrokeCap.round,
-    );
-  }
-
-  void poly(List<num> coords, int color) {
-    final path = Path()..moveTo(coords[0].toDouble(), coords[1].toDouble());
-    for (int i = 2; i < coords.length; i += 2) {
-      path.lineTo(coords[i].toDouble(), coords[i + 1].toDouble());
+  void dot(num x, num y, num radius, int color) {
+    for (int i = -radius.floor(); i <= radius.floor(); i++) {
+      final d = sqrt(max(0, radius * radius - i * i)).round();
+      rect(x - d, y + i, d * 2 + 1, 1, color);
     }
-    c.drawPath(path..close(), fill(color));
   }
 
-  void grad(
-    double x,
-    double y,
-    double w,
-    double h,
-    int first,
-    int last, [
-    double r = 0,
-  ]) {
-    final box = Rect.fromLTWH(x, y, w, h);
-    c.drawRRect(
-      RRect.fromRectAndRadius(box, Radius.circular(r)),
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(first), Color(last)],
-        ).createShader(box),
-    );
+  void oval(double x, double y, double w, double h, int color) {
+    rect(x - w * .5, y - h * .28, w, h * .56, color);
+    rect(x - w * .36, y - h * .5, w * .72, h * .22, color);
+    rect(x - w * .36, y + h * .28, w * .72, h * .22, color);
   }
 
+  void line(double x, double y, double u, double v, double width, int color) =>
+      rect(x, y, width, width, color);
   void label(String s, double x, double y, double size, int color) {
     final tp = TextPainter(
       text: TextSpan(
@@ -108,6 +72,284 @@ class Art {
     c.restore();
   }
 
+  // Fixed-size scenery is rasterized once. Moving props share these textures.
+  static final _tiles = <String, ui.Image>{};
+  void tile(
+    String key,
+    int w,
+    int h,
+    double x,
+    double y,
+    double dw,
+    double dh,
+    void Function(Art) draw,
+  ) {
+    final image = _tiles.putIfAbsent(key, () {
+      final rec = ui.PictureRecorder();
+      draw(Art(Canvas(rec)));
+      final picture = rec.endRecording();
+      final result = picture.toImageSync(w, h);
+      picture.dispose();
+      return result;
+    });
+    c.drawImageRect(
+      image,
+      Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble()),
+      Rect.fromLTWH(x, y, dw, dh),
+      p..color = Colors.white,
+    );
+  }
+
+  void tree(int type) {
+    final colors = [
+      [0xff214b47, 0xff2b7151, 0xff579643, 0xff97c745, 0xffdbdf60],
+      [0xff66354b, 0xffb14738, 0xffeb732f, 0xffffae39, 0xffffde69],
+      [0xff213651, 0xff31536b, 0xff418183, 0xff66b692, 0xffa7d995],
+    ][type];
+    final rand = Random(32);
+    rect(17, 21, 7, 28, ink);
+    rect(18, 28, 5, 20, bark);
+    rect(18, 34, 2, 12, 0xffca7644);
+    for (int i = 0; i < 5; i++) {
+      rect(13 + i, 33 + i, 3, 3, ink);
+      rect(23 + i, 37 - i, 3, 3, ink);
+      rect(16 - i, 46 + i ~/ 2, 9 + i * 2, 2, bark);
+    }
+    const clumps = [
+      (10, 25, 9),
+      (28, 25, 10),
+      (19, 29, 9),
+      (32, 19, 7),
+      (9, 17, 7),
+      (22, 18, 10),
+      (18, 10, 9),
+    ];
+    for (final (x, y, r) in clumps) {
+      dot(x, y, r + 1, colors[0]);
+    }
+    for (final (x, y, r) in clumps) {
+      dot(x, y, r, colors[1]);
+      dot(x - 1, y - 2, r - 2, colors[2]);
+      for (int i = 0; i < 24; i++) {
+        final dx = rand.nextInt(r * 2 - 4) - r + 2,
+            dy = rand.nextInt(r) - r + 2;
+        if (dx * dx + dy * dy > r * r - 3) continue;
+        rect(x + dx, y + dy, 3, 2, colors[dy < -3 ? 3 : 2]);
+        rect(x + dx, y + dy - 1, 2, 1, colors[dy < -4 ? 4 : 3]);
+      }
+    }
+  }
+
+  void sky(int season) {
+    final night = season == 2;
+    final palette = [
+      [0xff489edb, 0xff8ad9eb, 0xffffe6af, 0xff7ca9be, 0xff537e95],
+      [0xff955da2, 0xffff9072, 0xffffd383, 0xffb46975, 0xff784d68],
+      [0xff23224e, 0xff425298, 0xffdd94aa, 0xff464a85, 0xff30365c],
+    ][season];
+    final rng = Random(10);
+    for (int i = 0; i < 25; i++) {
+      final k = i < 13 ? 0 : 1;
+      rect(
+        0,
+        i * 4,
+        192,
+        4,
+        Color.lerp(
+          Color(palette[k]),
+          Color(palette[k + 1]),
+          (i - k * 13) / 13,
+        )!.toARGB32(),
+      );
+    }
+    if (night) {
+      for (int i = 0; i < 68; i++) {
+        rect(rng.nextInt(192), rng.nextInt(67), 1, 1, white);
+      }
+    }
+    dot(143, 53, 14, 0x33fff4aa);
+    dot(143, 53, 10, night ? white : 0xffffed9b);
+    for (final (x, y) in [(6, 44), (51, 56), (113, 40), (165, 59), (1, 62)]) {
+      for (int i = 0; i < 7; i++) {
+        final h = 2 + rng.nextInt(8);
+        rect(x + i * 5, y - h, 8, h, night ? 0xff7779ab : 0xfffff3ce);
+      }
+      rect(x - 5, y, 48, 2, night ? 0xff636596 : 0xffffd398);
+      rect(x + 8, y + 3, 19, 1, white);
+    }
+    for (int j = 0; j < 2; j++) {
+      for (int x = 0; x < 192; x++) {
+        final peak = (((x + 17 + j * 26) % 73) - 36).abs();
+        final y = 55 + peak * 2 ~/ 3 + j * 11 + rng.nextInt(3);
+        rect(x, y, 1, 100 - y, palette[3 + j]);
+        if (j == 0 && peak < 12)
+          rect(x, y, 1, 1 + rng.nextInt(5), night ? 0xff9288bf : white);
+      }
+    }
+    for (int x = 0; x < 192; x += 3) {
+      final h = rng.nextInt(13) + 7;
+      for (int y = 0; y < h; y++) {
+        rect(
+          x - y ~/ 4,
+          98 - h + y,
+          1 + 2 * (y ~/ 4),
+          1,
+          night ? 0xff233154 : 0xff346462,
+        );
+      }
+    }
+    // Terracotta wings and a central clock tower with a vaulted passage.
+    final window = season == 0 ? 0xff70bec8 : 0xffffda68;
+    void hall(int x, int y, int w) {
+      rect(x, y, w, 100 - y, ink);
+      rect(x + 1, y + 1, w - 2, 98 - y, 0xffb65d43);
+      rect(x + 2, y + 2, w - 5, 94 - y, 0xffe59156);
+      for (int i = 0; i < w; i++) {
+        rect(
+          x + rng.nextInt(w - 4) + 1,
+          y + 1 + rng.nextInt(96 - y),
+          3,
+          1,
+          i.isEven ? 0xffcb7144 : 0xffffbe70,
+        );
+      }
+      for (int i = x + 4; i < x + w - 5; i += 8) {
+        for (int j = y + 4; j < 96; j += 10) {
+          rect(i - 1, j - 1, 6, 8, bark);
+          rect(i, j, 4, 6, 0xff334762);
+          rect(i, j + 1, 3, 4, window);
+          rect(i, j + 2, 4, 1, 0xff575467);
+          rect(i - 1, j + 6, 6, 1, sun);
+        }
+      }
+      for (int i = 0; i < 7; i++) {
+        rect(x - 3 + i, y - i, w + 6 - i * 2, 1, ink);
+        rect(
+          x - 1 + i,
+          y - i,
+          w + 2 - i * 2,
+          1,
+          i.isEven ? 0xff913645 : 0xffd35238,
+        );
+      }
+      rect(x - 2, y + 1, w + 4, 1, sun);
+    }
+
+    hall(23, 81, 146);
+    hall(64, 76, 64);
+    hall(84, 62, 24);
+    rect(95, 42, 1, 15, ink);
+    rect(96, 42, 9, 5, red);
+    rect(103, 44, 4, 4, 0xffce3440);
+    for (int i = 0; i <= 12; i++) {
+      rect(96 - i, 47 + i, 1 + 2 * i, 1, ink);
+      if (i > 1) rect(97 - i, 47 + i, i, 1, 0xffeb6241);
+    }
+    dot(96, 72, 8, ink);
+    dot(96, 72, 7, gold);
+    dot(96, 72, 6, white);
+    rect(95, 68, 1, 5, ink);
+    rect(96, 72, 4, 1, ink);
+    for (int r = 10; r >= 8; r--) {
+      final color = r == 10
+          ? bark
+          : r == 9
+          ? sun
+          : ink;
+      dot(96, 93, r, color);
+      rect(96 - r, 93, 2 * r + 1, 7, color);
+    }
+    for (final x in [-12, 13, 39, 116, 140, 164]) {
+      at(
+        x.toDouble(),
+        x == 39 || x == 116 ? 67 : 54,
+        x == 39 || x == 116 ? 0.65 : .93,
+        () => tree(season),
+      );
+    }
+  }
+
+  void campus(double width, double height, double meters) {
+    final season = (meters ~/ 240) % 3;
+    final top = height * .335;
+    tile('sky$season', 192, 100, 0, 0, width, top + .5, (a) => a.sky(season));
+    c.save();
+    c.translate(width / 2, top);
+    c.scale(width / 192, height * .425 / 166);
+    rect(-96, 0, 192, 261, [0xff89bd49, 0xffcd9945, 0xff406779][season]);
+    double gap(double y) => 192 * (.096 + .158 * y / 166);
+    tile('path', 192, 261, -96, 0, 192, 261, (a) {
+      for (int y = 0; y < 261; y += 2) {
+        final g = gap(y.toDouble());
+        for (final (k, color) in [
+          (1.68, 0xff724638),
+          (1.63, 0xffffdb8d),
+          (1.53, 0xffc8824a),
+          (1.47, 0xffefb96a),
+        ]) {
+          final x = (g * k).round();
+          a.rect(96 - x, y, x * 2, 2, color);
+        }
+      }
+    });
+    for (int i = 0; i < 23; i++) {
+      final y = ((meters * 6.4 + 12 * i) % 276).floorToDouble();
+      final g = gap(y);
+      for (int s in [-1, 1]) {
+        rect((s * g * .5).round() - 1, y, 2, 6, 0xffd99350);
+        rect((s * g * .5).round() - 1, y, 1, 5, 0xffffdb85);
+        rect((s * g * 1.57).round() - 1, y, 3, 1, bark);
+        final x = (s * g * (.12 + (i * 17 % 13) / 10)).round();
+        rect(x, y + 3, 4, 1, 0xffdc9956);
+        rect(x - 2, y + 4, 2, 1, 0xffffd47d);
+        for (int j = 0; j < 4; j++) {
+          final f = (s * (g * 1.7 + 3 + (i * 13 + j * 23) % 60)).round();
+          rect(f, y, 5, 2, leaf);
+          rect(f + 2, y - 2, 1, 3, leaf);
+          rect(f + 1, y - 3, 3, 2, j.isEven ? white : 0xffff8470);
+          rect(f + 2, y - 2, 1, 1, gold);
+        }
+      }
+    }
+    for (int i = 0; i < 8; i++) {
+      final y = (meters * 6.4 + i * 42) % 336;
+      final scale = min(1.0, y / 12) * (.38 + y / 178);
+      if (scale == 0) continue;
+      for (int s in [-1, 1]) {
+        final x = s * (gap(y) * 1.69 + scale * 11);
+        if (i.isEven) {
+          oval(x, y, 31 * scale, 6 * scale, 0x55343536);
+          tile(
+            'tree$season',
+            40,
+            50,
+            x - 20 * scale,
+            y - 50 * scale,
+            40 * scale,
+            50 * scale,
+            (a) => a.tree(season),
+          );
+        } else {
+          at(x - s * 7 * scale, y, scale, () {
+            rect(-2, -30, 4, 30, ink);
+            rect(-1, -30, 1, 30, bark);
+            rect(-4, -2, 8, 2, ink);
+            rect(-5, -39, 10, 11, ink);
+            rect(-4, -38, 8, 8, gold);
+            rect(-3, -37, 5, 6, white);
+            rect(-6, -40, 12, 2, ink);
+            rect(-3, -42, 6, 2, bark);
+            rect(-1, -44, 2, 2, ink);
+            if (season != 0) dot(0, -34, 11, 0x33ffed88);
+          });
+        }
+      }
+    }
+    if (season != 0)
+      rect(-96, 0, 192, 261, season == 1 ? 0x22db5239 : 0x55403a82);
+    c.restore();
+  }
+
   void person(
     int id,
     double t, {
@@ -115,464 +357,225 @@ class Art {
     bool jumping = false,
     int outfit = 0,
   }) {
-    final phase = t * (id.isEven ? 15 : 16);
-    final stride = jumping ? .83 : sin(phase);
+    final stride = jumping ? 3 : (sin(t * (id.isEven ? 15 : 16)) * 3).round();
     final suit = id < 3 ? outfit : 0;
-    final coat = [coats[id], 0xff00c8e8, 0xffff5c32, 0xff9453f6][suit];
-    final pack = [0xffffde54, 0xffe6ffff, 0xffffdb64, 0xff70ffd4][suit];
-    final trim = [0xffed5923, 0xff1762ce, 0xffdc2363, 0xff273175][suit];
+    final coat = [coats[id], 0xff34c8ed, 0xffff7548, 0xff8848d7][suit];
+    final trim = [gold, white, 0xffffdc54, 0xff63ffdd][suit];
+    final shade = Color.lerp(Color(coat), const Color(edge), .44)!.toARGB32();
+    final hair = [
+      0xff713739,
+      0xff9f4042,
+      0xff412337,
+      0xff472739,
+      0xffb3a5a4,
+      0xffad6034,
+    ][id];
+    const skin = 0xffffbd80;
     c.save();
-    if (sliding) {
-      c.scale(1.16, .54);
-      c.skew(-.28, 0);
+    c.scale(sliding ? 3.9 : 3.3, sliding ? 1.8 : 3.3);
+    if (sliding) c.skew(-.28, 0);
+    c.translate(0, -(stride.abs() ~/ 3).toDouble());
+    for (int s in [-1, 1]) {
+      final x = s * (3 + stride.abs() ~/ 2);
+      final rise = max(0, stride * s) + (jumping ? 1 : 0);
+      rect(x - 2, -9, 5, 9 - rise, edge);
+      rect(x - 1, -9, 3, 7 - rise, 0xff486085);
+      rect(x - 2, -4 - rise, 6, 4, edge);
+      rect(x - 1, -3 - rise, 4, 2, white);
+      rect(x, -3 - rise, 3, 1, red);
+      final hand = s * (jumping ? 9 : 7 + stride.abs() ~/ 3);
+      final y = jumping ? -17 : -11 + s * stride;
+      rect(hand - 2, min(y, -14), 5, (y + 14).abs() + 4, edge);
+      rect(hand - 1, min(y, -13), 3, (y + 13).abs() + 2, coat);
+      rect(hand - 1, y + 1, 3, 2, skin);
+      rect(hand - 1, y, 3, 1, trim);
     }
-    c.translate(stride * 1.6, -stride.abs() * 3);
-    c.rotate(stride * .033);
-    for (final side in [-1.0, 1.0]) {
-      final foot = side * 9 + stride * 3;
-      final rise = jumping
-          ? (side > 0 ? 13.0 : 5.0)
-          : max(0.0, side * stride * 13);
-      final knee = side * (7 + rise * .43);
-      final hip = side * 5;
-      final bend = -17 - rise * .25;
-      for (final outline in [true, false]) {
-        final width = outline ? 13.0 : 8.0;
-        final color = outline ? ink : 0xff304c77;
-        line(hip, -28, knee, bend, width, color);
-        line(knee, bend, foot, -6 - rise, width, color);
-      }
-      line(hip, -25, knee, bend, 2, 0xff537ab0);
-      rect(foot - 7, -10 - rise, 15, 12, ink, 5);
-      rect(foot - 5, -9 - rise, 11, 8, white, 3);
-      rect(foot - 4, -6 - rise, 9, 4, 0xfffc6135, 1.5);
-      final hand = side * (jumping ? 24 : 19);
-      final hy = jumping ? -57.0 : -33 + stride * side * 9;
-      final elbow = side * (jumping ? 19.0 : 21 + 2 * cos(phase));
-      final ey = jumping ? -50.0 : -40 + side * stride * 4;
-      for (final outline in [true, false]) {
-        final width = outline ? 14.0 : 10.0;
-        final color = outline ? ink : coat;
-        line(side * 10, -49, elbow, ey, width, color);
-        line(elbow, ey, hand, hy, width, color);
-      }
-      dot(hand, hy, 5, ink);
-      dot(hand, hy, 3.8, 0xffe7a067);
+    rect(-6, -16, 13, 10, edge);
+    rect(-5, -15, 11, 8, shade);
+    rect(-4, -14, 8, 6, coat);
+    rect(-5, -9, 11, 1, trim);
+    rect(-5, -12, 1, 3, shade);
+    rect(5, -12, 1, 3, shade);
+    rect(-4, -15, 9, 3, trim);
+    rect(0, -12, 1, 3, edge);
+    rect(-3, -14, 1, 4, white);
+    rect(3, -14, 1, 4, white);
+    rect(-7, -23, 15, 7, edge);
+    rect(-5, -24, 11, 10, edge);
+    rect(-6, -22, 13, 5, 0xffde815d);
+    rect(-5, -22, 11, 7, skin);
+    rect(-4, -21, 9, 5, 0xffffd6a0);
+    for (int s in [-1, 1]) {
+      rect(s * 3 - (s > 0 ? 1 : 0), -20, 2, 3, edge);
+      rect(s * 3 - (s > 0 ? 1 : 0), -20, 1, 1, white);
+      rect(s * 4 - 1, -17, 2, 1, 0xffe57a64);
     }
-    rect(-17, -56, 34, 35, ink, 10);
-    grad(-15, -54, 30, 30, coat, 0xff203459, 9);
-    rect(-17, -56, 34, 11, coat, 5);
-    rect(-14, -49, 28, 30, ink, 7);
-    grad(
-      -12,
-      -47,
-      24,
-      26,
-      id < 3 ? pack : 0xff5d7fab,
-      id < 3 ? trim : 0xff34455e,
-      6,
-    );
-    rect(-10, -34, 20, 11, ink, 4);
-    rect(-9, -32, 18, 8, id < 3 ? trim : coat, 3);
-    rect(-8, -32, 16, 2, white, 1);
-    poly([-3, -43, 3, -43, 1, -40, 4, -40, -3, -35, -1, -39, -4, -39], white);
-    if (suit > 0) {
-      for (final side in [-1.0, 1.0]) {
-        line(side * 15, -48, side * 15, -30, 2, pack);
-      }
-      if (suit == 1) {
-        for (final x in [-5.0, 0.0, 5.0]) {
-          line(x - 1, -26, x + 1, -30, 2, white);
-        }
-      } else if (suit == 2) {
-        dot(0, -28, 3, pack);
-      } else {
-        poly([-7, -31, 0, -28, 7, -31, 0, -25], mint);
-      }
+    rect(0, -16, 1, 1, bark);
+    rect(-7, -25, 15, 5, edge);
+    rect(-5, -27, 11, 6, edge);
+    rect(-6, -24, 13, 3, hair);
+    rect(-4, -26, 9, 4, hair);
+    rect(-6, -23, 2, 5, hair);
+    rect(5, -23, 2, 5, hair);
+    rect(-2, -22, 2, 2, hair);
+    rect(0, -22, 2, 1, hair);
+    rect(-3, -25, 4, 1, 0xffd98758);
+    if (id == 0) {
+      rect(1, -28, 3, 3, edge);
+      rect(-7, -26, 3, 2, edge);
+      rect(-5, -24, 2, 2, 0xffa7563b);
+      rect(-3, -25, 2, 1, 0xffe6a054);
+      rect(2, -24, 3, 1, 0xff975037);
+      rect(-8, -23, 2, 1, edge);
+      rect(4, -27, 2, 2, hair);
     }
-    for (final side in [-1, 1]) {
-      dot(16 * side, -63, 5, ink);
-      dot(16 * side, -63, 3, 0xffec9e6d);
-    }
-    rect(-18, -83, 36, 29, ink, 11);
-    grad(
-      -16,
-      -81,
-      32,
-      25,
-      id == 4 ? 0xffd7e6ef : 0xff3f3651,
-      id == 4 ? 0xff8193ad : 0xff1a1830,
-      10,
-    );
     if (id == 1) {
-      dot(12, -83, 10, ink);
-      dot(12, -83, 7, 0xff47304b);
-      rect(6, -79, 12, 4, gold, 2);
-    }
-    if (id == 0 || id == 3 || id == 5) {
-      rect(-19, -87, 38, 21, ink, 9);
-      grad(
-        -17,
-        -85,
-        34,
-        18,
-        id == 3 ? 0xff577397 : coat,
-        id == 3 ? 0xff182843 : 0xff202848,
-        9,
-      );
-      line(-11, -79, -6, -82, 2.4, 0x88ffffff);
-      rect(-20, -72, 40, 7, ink, 3);
-      rect(-18, -71, 36, 4, id == 3 ? gold : white, 2);
-      rect(-5, -73, 10, 5, ink, 2);
-      rect(-3, -72, 6, 2, gold, 1);
-    }
-    if (id == 2 || id == 5) {
-      for (final x in [-20, 14]) {
-        rect(x, -74, 7, 15, ink, 3);
-        rect(x + 1, -72, 5, 10, gold, 2);
+      for (int s in [-1, 1]) {
+        rect(s * 8 - 1, -23, 3, 9, edge);
+        rect(s * 8, -22, 1, 7, hair);
+        rect(s * 7 - 1, -24, 3, 3, red);
+        rect(s * 7, -24, 1, 1, white);
       }
+    }
+    if (id == 2 || id == 3 || id == 5) {
+      rect(-7, -26, 15, 5, edge);
+      rect(-5, -28, 11, 3, edge);
+      rect(-6, -25, 13, 3, coat);
+      rect(-4, -27, 9, 3, coat);
+      rect(-8, -23, 17, 2, edge);
+      rect(-7, -23, 15, 1, trim);
+      rect(-1, -26, 3, 2, white);
+    }
+    if (id == 4 || id == 2) {
+      rect(-6, -20, 13, 1, edge);
+      for (int x in [-5, 1]) {
+        rect(x, -20, 5, 4, ink);
+        rect(x + 1, -19, 3, 2, 0xff74b8ce);
+        rect(x + 1, -19, 1, 1, white);
+      }
+    }
+    if (id == 3 || id == 4) {
+      rect(-2, -16, 5, 1, hair);
+      rect(-3, -15, 2, 1, hair);
+      rect(2, -15, 2, 1, hair);
     }
     c.restore();
   }
 
   void item(Kind k) {
-    oval(0, 0, 50, 10, 0x55152849);
+    oval(0, 0, 45, 8, 0x55422e37);
+    c.save();
+    c.scale(3, 3);
+    void box(int x, int y, int w, int h, int color) {
+      rect(x - 1, y - 1, w + 2, h + 2, edge);
+      rect(x, y, w, h, color);
+    }
+
     if (k == Kind.crate) {
-      rect(-26, -37, 52, 37, ink, 4);
-      rect(-24, -34, 48, 31, 0xffdd632a, 3);
-      rect(-21, -31, 42, 24, 0xff983d2b, 2);
-      line(-19, -29, 19, -9, 5, 0xffffa237);
-      line(19, -29, -19, -9, 5, 0xffffb341);
-      rect(-23, -35, 46, 5, 0xffffdd71, 2);
-      for (final x in [-21, 21]) {
-        dot(x, -4, 1.5, ink);
+      box(-8, -12, 16, 12, bark);
+      for (int x = -7; x < 8; x += 4) {
+        rect(x, -11, 3, 10, 0xffa7502d);
+      }
+      for (int y = 0; y < 10; y++) {
+        for (int s in [-1, 1]) {
+          rect((y - 5) * s - 1, -11 + y, 3, 1, 0xfff5933b);
+        }
+      }
+      for (int y in [-12, -2]) {
+        rect(-8, y, 16, 2, 0xffef8c31);
+        rect(-8, y, 16, 1, sun);
+        for (int x in [-7, 6]) {
+          rect(x, y, 1, 1, ink);
+        }
       }
     } else if (k == Kind.gate) {
-      for (final x in [-31, 24]) {
-        rect(x, -65, 7, 65, ink, 3);
-        rect(x + 1, -45, 3, 42, 0xffaebfce, 1);
-        rect(x - 4, -6, 15, 7, ink, 2);
+      for (int x in [-10, 8]) {
+        box(x, -18, 2, 18, 0xff67829b);
+        rect(x, -13, 1, 11, white);
+        box(x - 1, -2, 4, 2, ink);
       }
-      rect(-35, -73, 70, 29, ink, 5);
-      grad(-33, -71, 66, 24, 0xffff8740, 0xffe52338, 4);
-      for (final x in [-21, 0, 21]) {
-        poly([
-          x - 8,
-          -65,
-          x,
-          -59,
-          x + 8,
-          -65,
-          x + 8,
-          -59,
-          x,
-          -52,
-          x - 8,
-          -59,
-        ], white);
+      box(-11, -24, 22, 9, 0xffd2323d);
+      rect(-11, -24, 22, 1, sun);
+      for (int x in [-8, -1, 6]) {
+        for (int i = -2; i <= 2; i++) {
+          rect(x + i, -20 - i.abs(), 1, 3, white);
+        }
       }
     } else if (k == Kind.bin) {
-      rect(-21, -55, 42, 55, ink, 6);
-      grad(-18, -50, 36, 43, 0xff49c2a8, 0xff086575, 4);
-      rect(-25, -60, 50, 12, ink, 4);
-      rect(-23, -58, 46, 6, mint, 3);
-      for (final x in [-10, 0, 10]) {
-        rect(x - 2, -38, 4, 23, 0xff135366, 2);
+      box(-6, -17, 12, 17, 0xff28716b);
+      rect(-6, -15, 9, 14, 0xff3ea380);
+      for (int x in [-4, 0, 4]) {
+        rect(x, -12, 2, 10, 0xff225761);
       }
-      rect(-19, -47, 38, 5, gold);
+      box(-3, -21, 6, 2, leaf);
+      box(-8, -19, 16, 3, 0xff5ac092);
+      rect(-8, -19, 16, 1, mint);
+      rect(-6, -15, 12, 2, gold);
     } else {
       final special = k.value == 0;
-      final accent = special ? mint : gold;
-      dot(0, -24, 25, special ? 0x553bf8d6 : 0x55ffdc52);
-      dot(0, -24, 21, ink);
-      dot(0, -24, 19, accent);
-      dot(0, -24, 16, white);
-      line(-13, -36, -8, -39, 2, white);
-      poly([
-        17,
-        -49,
-        19,
-        -43,
-        24,
-        -41,
-        19,
-        -39,
-        17,
-        -34,
-        15,
-        -39,
-        10,
-        -41,
-        15,
-        -43,
-      ], white);
-      c.save();
-      c.translate(0, -24);
-      c.rotate(-.16);
+      dot(0, -9, 9, edge);
+      dot(0, -9, 8, special ? mint : gold);
+      dot(0, -9, 7, white);
+      rect(7, -20, 1, 5, white);
+      rect(5, -18, 5, 1, white);
+      rect(-9, -16, 2, 2, white);
       switch (k) {
         case Kind.notes:
+          box(-3, -14, 7, 10, white);
+          for (int y = -12; y <= -6; y += 2) {
+            rect(-2, y, 5, 1, 0xff5285ad);
+          }
+          rect(-2, -14, 3, 1, red);
         case Kind.book:
-          rect(-10, -12, 20, 24, ink, 3);
-          rect(-8, -10, 16, 20, k == Kind.book ? red : 0xff91d8ff, 2);
-          rect(-5, -10, 2, 20, ink);
-          rect(-1, -6, 7, 3, white);
-          rect(-1, 0, 6, 2, ink);
+          box(-4, -13, 9, 9, 0xffc73145);
+          rect(-2, -13, 1, 8, gold);
+          rect(-3, -6, 8, 2, white);
+          rect(0, -11, 4, 1, white);
         case Kind.coffee:
-          dot(8, -1, 6, ink);
-          dot(8, -1, 3, white);
-          rect(-10, -8, 18, 19, ink, 4);
-          rect(-8, -6, 14, 15, 0xffa4512e, 3);
-          rect(-11, -10, 20, 4, ink, 2);
-          dot(-1, 1, 3, white);
+          box(3, -11, 3, 4, white);
+          box(-4, -12, 8, 7, 0xffc66532);
+          rect(-4, -12, 8, 1, ink);
+          rect(-3, -10, 6, 3, gold);
+          rect(-2, -15, 1, 2, bark);
+          rect(1, -16, 1, 3, bark);
         case Kind.phone:
+          box(-3, -14, 7, 11, ink);
+          rect(-2, -13, 5, 7, 0xff39bed7);
+          rect(-1, -12, 2, 2, white);
+          rect(0, -5, 1, 1, white);
         case Kind.laptop:
-          final w = k == Kind.phone ? 14 : 23;
-          rect(-w / 2, -11, w, 22, ink, 3);
-          rect(2 - w / 2, -9, w - 4, 15, 0xff53caff, 2);
-          line(-3, -3, 1, -7, 2, white);
-          if (w > 14) rect(-14, 7, 28, 4, ink, 2);
+          box(-4, -13, 9, 7, 0xff457ce0);
+          rect(-3, -12, 5, 1, mint);
+          box(-5, -5, 11, 1, 0xffa0bcda);
         case Kind.card:
-          rect(-13, -9, 26, 18, 0xff4076cf, 3);
-          dot(-6, -1, 4, white);
-          rect(0, -4, 10, 3, gold);
-          rect(0, 2, 7, 2, white);
+          box(-6, -12, 13, 7, 0xff53bdad);
+          rect(-6, -11, 13, 2, ink);
+          rect(-4, -8, 3, 2, gold);
+          rect(1, -7, 4, 1, white);
         case Kind.shield:
-          poly([-11, -9, 0, -12, 11, -9, 9, 4, 0, 13, -9, 4], 0xff315aea);
-          poly([0, -9, 7, -7, 6, 3, 0, 9], 0xff50c8ff);
+          for (int i = 0; i < 11; i++) {
+            final d = min(5, 10 - i);
+            rect(-d, -14 + i, 2 * d + 1, 1, ink);
+            if (d > 0) rect(1 - d, -14 + i, 2 * d - 1, 1, 0xff367dce);
+          }
+          rect(-1, -12, 2, 6, white);
+          rect(-3, -10, 6, 2, white);
         case Kind.magnet:
-          c.drawArc(
-            const Rect.fromLTWH(-9, -7, 18, 17),
-            0,
-            pi,
-            false,
-            Paint()
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = 6
-              ..color = const Color(red),
-          );
-          for (final x in [-12, 6]) {
-            rect(x, -10, 6, 12, red);
-            rect(x, -11, 6, 5, ink);
+          box(-5, -13, 11, 9, red);
+          rect(-2, -14, 5, 7, ink);
+          rect(-1, -14, 3, 6, white);
+          for (int x in [-5, 3]) {
+            rect(x, -13, 3, 3, 0xff447ab2);
           }
+        case Kind.boost:
+          for (int y = -14; y < -4; y++) {
+            final x = y < -9 ? -11 - y : -9 - y;
+            rect(x - 2, y, 5, 1, bark);
+            rect(x - 1, y, 3, 1, 0xffff8737);
+          }
+          rect(-5, -10, 11, 2, ink);
         default:
-          label('×2', 0, 0, 17, ink);
-      }
-      c.restore();
-    }
-  }
-
-  // Paint sky and skyline in a 390 x 265 design space.
-  void skyline(double width, double height, double meters) {
-    c.save();
-    c.scale(width / 390, height / 265);
-    final zone = (meters ~/ 240) % 3;
-    final evening = zone == 2;
-    grad(
-      0,
-      0,
-      390,
-      265,
-      [0xff269eee, 0xffca7489, 0xff241c59][zone],
-      [0xfffff0b3, 0xffffdc7e, 0xffbd749c][zone],
-    );
-    for (final r in [75, 53, 35]) {
-      dot(288, 159, r, r == 35 ? 0xffffefae : 0x33fffac4);
-    }
-    if (evening) {
-      for (int i = 1; i < 35; i++) {
-        dot(i * 67 % 387, i * 43 % 132, 1.1, white);
-      }
-    }
-    for (int i = 0; i < 4; i++) {
-      final x = (i * 138 + meters * .31) % 540 - 70;
-      final y = 125.0 + (i * 33 % 46);
-      rect(x - 48, y, 96, 7, 0x88ffffff, 5);
-      oval(x - 10, y, 48, 20, 0xaaffffff);
-      oval(x + 11, y, 34, 11, 0xaaffffff);
-    }
-    for (int i = 0; i < 5; i++) {
-      final x = 94.0 * i - 40 - (meters * .12 % 94);
-      final y = 148.0 + ((i + (meters * .12 / 94).floor()) * 17) % 30;
-      poly([x - 91, 235, x, y, x + 87, 235], evening ? 0xff584379 : 0xff7babc2);
-      poly([
-        x,
-        y,
-        x + 87,
-        235,
-        x + 46,
-        235,
-        x + 9,
-        y + 29,
-        x - 6,
-        y + 22,
-      ], evening ? 0xff453a70 : 0xff5084aa);
-      poly([
-        x - 31,
-        y + 30,
-        x,
-        y,
-        x + 25,
-        y + 25,
-        x + 6,
-        y + 17,
-        x + 2,
-        y + 22,
-        x - 5,
-        y + 15,
-      ], 0xffeefaff);
-    }
-    for (int i = 0; i < 25; i++) {
-      final x = i * 18.0 - (meters * .34 % 18);
-      final y = 206.0 - ((i + (meters * .34 / 18).floor()) * 11 % 21);
-      rect(x, y, 18, 70, evening ? 0xff27335a : 0xff477d99);
-      rect(x + 4, y + 3, 4, 8, evening ? gold : 0xff85b3bf);
-    }
-    for (final mirror in [false, true]) {
-      c.save();
-      if (mirror) {
-        c.translate(390, 0);
-        c.scale(-1, 1);
-      }
-      poly([0, 160, 103, 206, 103, 265, 0, 265], 0xff934844);
-      poly([0, 166, 99, 209, 99, 265, 0, 265], 0xffeb8955);
-      for (int i = 0; i < 5; i++) {
-        final x = i * 20.0;
-        final scale = 1 - i * .11;
-        for (int j = 0; j < 3; j++) {
-          final y = 181 + x * .35 + j * 26 * scale;
-          rect(x, y, 14, 18 * scale, ink, 1);
-          rect(x + 2, y + 2, 11, 13 * scale, evening ? gold : 0xff417aa0, 1);
-          rect(x + 7, y, 2, 18 * scale, ink);
-        }
-      }
-      poly([0, 156, 107, 202, 107, 208, 0, 166], 0xffffd097);
-      for (int i = 0; i < 4; i++) {
-        dot(62 + i * 24, 255, 20 + i % 2 * 6, 0xff11655d);
-        dot(57 + i * 24, 246, 15, 0xff36a876);
-      }
-      c.restore();
-    }
-    // Twin angular masonry piers, central sign and flag.
-    rect(193, 149, 3, 61, ink);
-    for (int i = 0; i < 3; i++) {
-      rect(196, 149 + i * 6, 30, 6, [0xff008960, white, red][i]);
-    }
-    for (final x in [119.0, 243.0]) {
-      rect(x, 198, 28, 67, 0xff6a3434);
-      rect(x + 3, 198, 18, 67, 0xffe0834f);
-      rect(x + 7, 200, 5, 65, 0xffffc675);
-      for (int j = 0; j < 7; j++) {
-        rect(x + 3, 204 + j * 9, 18, 1, 0x55482c31);
-      }
-      rect(x - 4, 193, 35, 9, 0xffffbd72, 2);
-    }
-    rect(113, 200, 164, 29, ink, 4);
-    rect(115, 201, 160, 3, gold, 1);
-    label(
-      ['دانشگاه صنعتی شریف', 'دانشکده کامپیوتر', 'کتابخانه مرکزی'][zone],
-      195,
-      215,
-      14,
-      white,
-    );
-    rect(145, 229, 100, 36, 0xff344258);
-    grad(152, 230, 86, 35, 0xffbfdfdc, 0xffffdf93);
-    for (final x in [154, 227]) {
-      dot(x, 250, 10, 0xff286568);
-      rect(x - 1, 251, 3, 14, ink);
-    }
-    c.restore();
-  }
-
-  void campus(double width, double height, double meters) {
-    final top = height * .335;
-    skyline(width, top, meters);
-    c.save();
-    c.translate(width / 2, top);
-    c.scale(width / 390, height * .425 / 340);
-    grad(-195, 0, 390, 535, 0xff75c958, 0xff127764);
-    double gap(double z) => 390 * (.096 + .158 * z);
-    void band(double a, double b, double s, double e, int color) {
-      poly([
-        a * gap(s),
-        340 * s,
-        b * gap(s),
-        340 * s,
-        b * gap(e),
-        340 * e,
-        a * gap(e),
-        340 * e,
-      ], color);
-    }
-
-    band(-2.01, 2.01, 0, 1.58, 0xffd79365);
-    band(-1.91, 1.91, 0, 1.58, 0xffffce89);
-    band(-1.61, 1.61, 0, 1.58, ink);
-    band(-1.52, 1.52, 0, 1.58, 0xff414c68);
-    band(-.5, .5, 0, 1.58, 0xff485673);
-    for (final x in [-1.46, 1.46]) {
-      band(x - .012, x + .012, 0, 1.58, 0xffffc670);
-    }
-    for (int i = -1; i < 16; i++) {
-      final z = (i + meters % 4 / 4) * 4 / 42;
-      final start = max(z, 0.0);
-      if (z + .095 < 0) continue;
-      for (final x in [-1.565, 1.565]) {
-        band(x - .044, x + .044, start, z + .094, white);
-        if (z + .048 > 0) band(x - .044, x + .044, start, z + .048, 0xfffb6149);
-      }
-      if (z + .048 > 0) {
-        for (final x in [-.5, .5]) {
-          band(x - .015, x + .015, start, z + .048, 0xaafff8de);
-        }
-      }
-      for (final side in [-1.0, 1.0]) {
-        band(
-          1.63 * side,
-          1.91 * side,
-          start,
-          z + .095 > start ? start + .004 : start,
-          0x88604542,
-        );
-      }
-    }
-    for (int i = 0; i < 9; i++) {
-      final z = (i + meters % 8 / 8) * 8 / 42;
-      final n = (meters / 8).floor() - i;
-      for (final s in [-1.0, 1.0]) {
-        final x = s * 2.08 * gap(z);
-        if (x.abs() > 252) continue;
-        final k = .42 + z * .82;
-        at(x, 340 * z, k, () {
-          c.scale(s, 1);
-          oval(4, -1, 76, 15, 0x55243448);
-          if (n % 3 == 0) {
-            rect(-4, -117, 8, 117, ink, 4);
-            rect(-8, -16, 16, 16, ink, 3);
-            line(0, -110, -19, -124, 6, ink);
-            rect(-38, -128, 24, 10, ink, 4);
-            rect(-36, -122, 20, 5, 0xffffefae, 2);
-            rect(-2, -95, 4, 37, 0xff7792a5);
-            rect(3, -91, 30, 48, 0xff126bbd, 2);
-            poly([3, -43, 18, -54, 33, -43, 33, -35, 3, -35], 0xff308e7c);
-            c.save();
-            c.translate(18, -73);
-            c.scale(s, 1);
-            label('S', 0, 0, 21, white);
-            c.restore();
-          } else {
-            rect(-6, -62, 13, 63, 0xff733c37, 4);
-            rect(-5, -52, 4, 51, 0xffcc8050, 2);
-            dot(2, -65, 30, 0xff084f54);
-            dot(-10, -76, 25, 0xff168263);
-            dot(11, -82, 28, 0xff23a674);
-            dot(-4, -99, 22, 0xff66c951);
-            dot(-12, -105, 11, 0xffb3e955);
-            dot(18, -91, 8, 0xff82d553);
-            line(-24, -5, -30, -15, 4, 0xff0a7758);
-            line(-23, -4, -20, -14, 4, 0xff0a7758);
-          }
-        });
+          break;
       }
     }
     c.restore();
@@ -581,32 +584,33 @@ class Art {
 
 class RushBanner extends CustomPainter {
   RushBanner(this.runner, this.chaser, {this.outfit = 0});
-  final int outfit;
-  final int runner, chaser;
+  final int runner, chaser, outfit;
   @override
   void paint(Canvas canvas, Size size) {
-    final a = Art(canvas);
     canvas.save();
-    canvas.clipRRect(
-      RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(20)),
-    );
-    canvas.scale(size.width / 300, size.height / 150);
-    canvas.translate(0, -88);
-    a.skyline(300, 192, 0);
-    a.rect(0, 192, 300, 48, 0xff139a70);
-    a.poly([110, 192, 190, 192, 302, 240, -2, 240], 0xffffc768);
-    a.poly([116, 192, 184, 192, 275, 240, 25, 240], 0xff445374);
-    for (final x in [104.0, 194.0]) {
-      a.oval(x, 224, 69, 11, 0x990c244a);
+    canvas.clipRect(Offset.zero & size);
+    canvas.scale(size.width / 192, size.height / 96);
+    final a = Art(canvas);
+    a.tile('sky0', 192, 100, 0, -29, 192, 100, (b) => b.sky(0));
+    a.rect(0, 71, 192, 25, 0xff85b83b);
+    for (int i = 0; i < 25; i++) {
+      a.rect(78 - 3 * i, 71 + i, 36 + 6 * i, 1, 0xffe6a95c);
+      a.rect(81 - 3 * i, 71 + i, 30 + 6 * i, 1, 0xffffd681);
+    }
+    for (int s in [-1, 1]) {
+      for (int j = 0; j < 20; j++) {
+        final x = 96 + s * (35 + (j * 17) % 61), y = 73 + j % 17;
+        a.rect(x, y, 3, 2, leaf);
+        a.rect(x + 1, y - 2, 2, 2, j.isEven ? white : red);
+      }
+      a.tile('tree0', 40, 50, s < 0 ? -14 : 145, 6, 61, 76, (b) => b.tree(0));
+      final x = 96 + s * 27.0;
+      a.oval(x, 91, 36, 5, 0x55482c31);
       a.at(
         x,
-        224,
-        x == 104 ? 1.09 : 1.26,
-        () => a.person(
-          x == 104 ? chaser : runner,
-          x == 104 ? .06 : .3,
-          outfit: outfit,
-        ),
+        90,
+        s < 0 ? 0.55 : .66,
+        () => a.person(s < 0 ? chaser : runner, .1, outfit: outfit),
       );
     }
     canvas.restore();
@@ -615,4 +619,58 @@ class RushBanner extends CustomPainter {
   @override
   bool shouldRepaint(RushBanner old) =>
       old.runner != runner || old.chaser != chaser || old.outfit != outfit;
+}
+
+class Backdrop extends CustomPainter {
+  const Backdrop();
+  @override
+  void paint(Canvas canvas, Size size) {
+    final a = Art(canvas);
+    a.campus(size.width, size.height, 24);
+    a.rect(0, 0, size.width, size.height, 0x43213332);
+  }
+
+  @override
+  bool shouldRepaint(Backdrop old) => false;
+}
+
+class CampusTitle extends CustomPainter {
+  const CampusTitle();
+  // Seven rows of five pixels, most significant bit on the left.
+  static const letters = {
+    'S': [15, 16, 16, 14, 1, 1, 30],
+    'H': [17, 17, 17, 31, 17, 17, 17],
+    'A': [14, 17, 17, 31, 17, 17, 17],
+    'R': [30, 17, 17, 30, 20, 18, 17],
+    'I': [31, 4, 4, 4, 4, 4, 31],
+    'F': [31, 16, 16, 30, 16, 16, 16],
+    'U': [17, 17, 17, 17, 17, 17, 14],
+  };
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(size.width / 67, size.height / 12);
+    final a = Art(canvas);
+    const text = 'SHARIFRUSH';
+    for (int i = 0; i < text.length; i++) {
+      final rows = letters[text[i]]!;
+      for (int y = 0; y < 7; y++) {
+        for (int x = 0; x < 5; x++) {
+          if ((rows[y] & (16 >> x)) == 0) continue;
+          final left = 2 + i * 6 + x + (i >= 6 ? 4 : 0);
+          final bright = i < 6 ? mint : gold;
+          a.rect(left, y + 3, 1, 2, i < 6 ? 0xff3d885e : 0xffc45b29);
+          a.rect(left, y + 2, 1, 1, y == 0 ? white : bright);
+        }
+      }
+    }
+    a.rect(39, 1, 1, 4, white);
+    a.rect(38, 2, 3, 1, white);
+    a.rect(37, 7, 1, 3, gold);
+    a.rect(36, 8, 3, 1, gold);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(CampusTitle old) => false;
 }

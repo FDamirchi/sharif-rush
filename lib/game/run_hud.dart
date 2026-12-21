@@ -29,7 +29,7 @@ class RunHud extends StatelessWidget {
             style: const TextStyle(
               fontSize: 10,
               height: 1.5,
-              color: Color(0xffc7d9f3),
+              color: Color(0xffffeabd),
             ),
           ),
         ],
@@ -43,7 +43,7 @@ class RunHud extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(
           color: const Color(ink),
-          borderRadius: BorderRadius.circular(9),
+          borderRadius: BorderRadius.circular(4),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -65,7 +65,7 @@ class RunHud extends StatelessWidget {
                 value: fraction.clamp(0, 1).toDouble(),
                 color: Color(tint),
                 minHeight: 2,
-                backgroundColor: const Color(0xff435576),
+                backgroundColor: const Color(0xff815340),
               ),
             ),
           ],
@@ -90,8 +90,8 @@ class RunHud extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 4),
                   decoration: BoxDecoration(
                     color: const Color(ink),
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: const Color(0xff436682)),
+                    borderRadius: BorderRadius.circular(4),
+                    border: Border.all(color: const Color(0xfff3a653)),
                   ),
                   child: Row(
                     children: [
@@ -111,7 +111,7 @@ class RunHud extends StatelessWidget {
                                 Icon(
                                   Icons.favorite,
                                   size: 17,
-                                  color: Color(i < r.lives ? red : 0xff506080),
+                                  color: Color(i < r.lives ? red : 0xff86615a),
                                 ),
                             ],
                           ),

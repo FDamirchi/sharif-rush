@@ -26,6 +26,7 @@ class RushApp extends StatelessWidget {
     debugShowCheckedModeBanner: false,
     theme: ThemeData(
       brightness: Brightness.dark,
+      colorSchemeSeed: const Color(mint),
       fontFamily: 'Campus',
       fontFamilyFallback: const ['Farsi'],
       scaffoldBackgroundColor: const Color(ink),
@@ -136,9 +137,9 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
           style: FilledButton.styleFrom(
             minimumSize: const Size(double.infinity, 50),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(4),
             ),
-            backgroundColor: Color(main ? gold : 0xff30476b),
+            backgroundColor: Color(main ? gold : 0xff35715c),
             foregroundColor: Color(main ? ink : white),
           ),
           child: Text(title, style: const TextStyle(fontSize: 17)),
@@ -158,31 +159,12 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   Widget menu() => Column(
     mainAxisSize: MainAxisSize.min,
     children: [
-      const FittedBox(
-        child: Row(
-          textDirection: TextDirection.ltr,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'SHARIF ',
-              style: TextStyle(
-                color: Color(mint),
-                fontSize: 32,
-                letterSpacing: 1.1,
-              ),
-            ),
-            Text(
-              'RUSH',
-              style: TextStyle(
-                color: Color(gold),
-                fontSize: 42,
-                fontStyle: FontStyle.italic,
-                shadows: [
-                  Shadow(color: Color(0xffce5031), offset: Offset(0, 3)),
-                ],
-              ),
-            ),
-          ],
+      Semantics(
+        label: 'SHARIF RUSH',
+        header: true,
+        child: const AspectRatio(
+          aspectRatio: 67 / 12,
+          child: CustomPaint(painter: CampusTitle()),
         ),
       ),
       const SizedBox(height: 12),
@@ -204,8 +186,8 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                 margin: const EdgeInsets.symmetric(horizontal: 3),
                 padding: const EdgeInsets.all(9),
                 decoration: BoxDecoration(
-                  color: const Color(0xff1d3354),
-                  borderRadius: BorderRadius.circular(13),
+                  color: const Color(0xff633a35),
+                  borderRadius: BorderRadius.circular(4),
                 ),
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
@@ -237,10 +219,10 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 3),
                 child: Material(
-                  color: const Color(0xff294568),
-                  borderRadius: BorderRadius.circular(16),
+                  color: const Color(0xff396653),
+                  borderRadius: BorderRadius.circular(4),
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(4),
                     onTap: () => change(entry.$3),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
@@ -270,7 +252,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       const Text(
         'چپ و راست برای تغییر مسیر\nبالا برای پرش  •  پایین برای سر خوردن',
         textAlign: TextAlign.center,
-        style: TextStyle(fontSize: 13, color: Color(0xffc2d4eb)),
+        style: TextStyle(fontSize: 13, color: Color(0xffffdb9a)),
       ),
     ],
   );
@@ -443,19 +425,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
               RunHud(g, onPause: pause, showGoals: p.showGoals),
             ],
           ] else
-            const DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    Color(0xff157e87),
-                    Color(0xff182944),
-                    Color(0xff4b346d),
-                  ],
-                ),
-              ),
-            ),
+            const Positioned.fill(child: CustomPaint(painter: Backdrop())),
           if (mode != PageMode.run)
             ColoredBox(
               color: game == null ? Colors.transparent : Colors.black54,
@@ -469,10 +439,18 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                       decoration: BoxDecoration(
                         color: const Color(ink),
                         border: Border.all(
-                          color: const Color(0xff466580),
-                          width: 2,
+                          color: const Color(0xffe1954d),
+                          width: 4,
                         ),
-                        borderRadius: BorderRadius.circular(30),
+                        boxShadow: const [
+                          BoxShadow(color: Color(edge), spreadRadius: 3),
+                          BoxShadow(
+                            color: Color(bark),
+                            offset: Offset(0, 6),
+                            spreadRadius: 2,
+                          ),
+                        ],
+                        borderRadius: BorderRadius.circular(4),
                       ),
                       child: Material(
                         type: MaterialType.transparency,

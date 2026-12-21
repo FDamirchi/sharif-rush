@@ -87,10 +87,10 @@ class _CampusShopState extends State<CampusShop> {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 3),
             child: Material(
-              borderRadius: BorderRadius.circular(14),
-              color: Color(id == preview ? 0xff355677 : 0xff1d3251),
+              borderRadius: BorderRadius.circular(4),
+              color: Color(id == preview ? 0xff367963 : 0xff643830),
               child: InkWell(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(4),
                 onTap: () => setState(() => preview = id),
                 child: Padding(
                   padding: const EdgeInsets.all(9),

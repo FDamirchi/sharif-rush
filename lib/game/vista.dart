@@ -2,6 +2,7 @@ import 'dart:math';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'run.dart';
+import 'perspective.dart';
 
 const ink = 0xff412637,
     white = 0xfffff3d0,
@@ -51,8 +52,8 @@ class Art {
       text: TextSpan(
         text: s,
         style: TextStyle(
-          fontFamily: 'Campus',
-          fontFamilyFallback: const ['Farsi'],
+          fontFamily: 'RushLatin',
+          fontFamilyFallback: const ['RushFarsi'],
           fontSize: size,
           color: Color(color),
           fontWeight: FontWeight.w900,
@@ -271,13 +272,13 @@ class Art {
 
   void campus(double width, double height, double meters) {
     final season = (meters ~/ 240) % 3;
-    final top = height * .335;
+    final top = height * Road.top;
     tile('sky$season', 192, 100, 0, 0, width, top + .5, (a) => a.sky(season));
     c.save();
     c.translate(width / 2, top);
-    c.scale(width / 192, height * .425 / 166);
+    c.scale(width / 192, height * Road.span / 166);
     rect(-96, 0, 192, 261, [0xff89bd49, 0xffcd9945, 0xff406779][season]);
-    double gap(double y) => 192 * (.096 + .158 * y / 166);
+    double gap(double y) => 192 * Road.gap(y / 166);
     tile('path', 192, 261, -96, 0, 192, 261, (a) {
       for (int y = 0; y < 261; y += 2) {
         final g = gap(y.toDouble());
@@ -292,28 +293,39 @@ class Art {
         }
       }
     });
-    for (int i = 0; i < 23; i++) {
-      final y = ((meters * 6.4 + 12 * i) % 276).floorToDouble();
-      final g = gap(y);
+    for (final (i, z) in Road.rows(meters, 3.8)) {
+      final y = z * 166, g = 192 * Road.gap(z), scale = Road.scale(z);
+      final end = 166 * Road.depth(i * 3.8 - meters - 1.6);
       for (int s in [-1, 1]) {
-        rect((s * g * .5).round() - 1, y, 2, 6, 0xffd99350);
-        rect((s * g * .5).round() - 1, y, 1, 5, 0xffffdb85);
-        rect((s * g * 1.57).round() - 1, y, 3, 1, bark);
-        final x = (s * g * (.12 + (i * 17 % 13) / 10)).round();
-        rect(x, y + 3, 4, 1, 0xffdc9956);
-        rect(x - 2, y + 4, 2, 1, 0xffffd47d);
+        // Trace the short painted stripe along its lane, even in the foreground.
+        for (int dy = 0; dy < end - y; dy++) {
+          final x = (s * gap(y + dy) * .5).round();
+          rect(x - scale, y + dy, 2 * scale, 1, 0xffd99350);
+          rect(x - scale, y + dy, scale, 1, 0xffffdb85);
+        }
+        rect(s * g * 1.57 - scale, y, 3 * scale, scale, bark);
+        final x = s * g * (.12 + (i * 17 % 13) / 10);
+        rect(x, y + 3 * scale, 4 * scale, scale, 0xffdc9956);
+        rect(x - 2 * scale, y + 4 * scale, 2 * scale, scale, 0xffffd47d);
         for (int j = 0; j < 4; j++) {
-          final f = (s * (g * 1.7 + 3 + (i * 13 + j * 23) % 60)).round();
-          rect(f, y, 5, 2, leaf);
-          rect(f + 2, y - 2, 1, 3, leaf);
-          rect(f + 1, y - 3, 3, 2, j.isEven ? white : 0xffff8470);
-          rect(f + 2, y - 2, 1, 1, gold);
+          final f = s * (g * 1.7 + scale * (5 + (i * 13 + j * 23) % 85));
+          if (f.abs() > 101) continue;
+          rect(f, y, 5 * scale, 2 * scale, leaf);
+          rect(f + 2 * scale, y - 2 * scale, scale, 3 * scale, leaf);
+          rect(
+            f + scale,
+            y - 3 * scale,
+            3 * scale,
+            2 * scale,
+            j.isEven ? white : 0xffff8470,
+          );
+          rect(f + 2 * scale, y - 2 * scale, scale, scale, gold);
         }
       }
     }
-    for (int i = 0; i < 8; i++) {
-      final y = (meters * 6.4 + i * 42) % 336;
-      final scale = min(1.0, y / 12) * (.38 + y / 178);
+    for (final (i, z) in Road.rows(meters, 9)) {
+      final y = z * 166;
+      final scale = min(1.0, y / 6) * Road.scale(z) * 1.24;
       if (scale == 0) continue;
       for (int s in [-1, 1]) {
         final x = s * (gap(y) * 1.69 + scale * 11);
@@ -355,9 +367,14 @@ class Art {
     double t, {
     bool sliding = false,
     bool jumping = false,
+    bool rear = false,
+    double phase = .5,
+    double slidePhase = .5,
     int outfit = 0,
   }) {
-    final stride = jumping ? 3 : (sin(t * (id.isEven ? 15 : 16)) * 3).round();
+    final tuck = jumping ? sin(phase * pi) : 0.0;
+    final step = sin(t * (id.isEven ? 15 : 16));
+    final stride = (3 * (step * (1 - tuck) + tuck)).round();
     final suit = id < 3 ? outfit : 0;
     final coat = [coats[id], 0xff34c8ed, 0xffff7548, 0xff8848d7][suit];
     final trim = [gold, white, 0xffffdc54, 0xff63ffdd][suit];
@@ -372,19 +389,62 @@ class Art {
     ][id];
     const skin = 0xffffbd80;
     c.save();
-    c.scale(sliding ? 3.9 : 3.3, sliding ? 1.8 : 3.3);
-    if (sliding) c.skew(-.28, 0);
-    c.translate(0, -(stride.abs() ~/ 3).toDouble());
+    if (sliding) {
+      // A low knee slide, with a tucked head, trailing sole and planted hand.
+      final settle = min(
+        1.0,
+        min(slidePhase * 7, (1 - slidePhase) * 6),
+      ).clamp(0.0, 1.0);
+      final up = ((1 - settle) * 5).round();
+      c.scale(3, 3);
+      rect(-9, -5, 18, 5, edge);
+      rect(-8, -4, 15, 3, 0xff435271);
+      rect(-10, -4, 7, 4, edge);
+      rect(-9, -3, 5, 2, white);
+      rect(-9, -2, 4, 1, red);
+      rect(4, -6, 6, 5, edge);
+      rect(5, -5, 4, 2, 0xff65789a);
+      rect(-6, -9 - up, 14, 7 + up, edge);
+      rect(-5, -8 - up, 12, 5 + up, coat);
+      rect(-8, -8 - up, 4, 6, edge);
+      rect(-7, -7 - up, 2, 4, shade);
+      rect(7, -7 - up, 4, 6 + up, edge);
+      rect(8, -6 - up, 2, 3 + up, coat);
+      rect(8, -3, 3, 2, skin);
+      rect(-6, -13 - up, 12, 7, edge);
+      rect(-4, -14 - up, 8, 2, edge);
+      rect(-5, -12 - up, 10, 5, hair);
+      rect(-3, -13 - up, 6, 1, hair);
+      if (id == 2 || id == 3 || id == 5) {
+        rect(-6, -13 - up, 12, 3, coat);
+        rect(-6, -11 - up, 12, 1, trim);
+      } else {
+        rect(-4, -12 - up, 4, 1, 0xffd48558);
+        if (id == 1)
+          for (final x in [-7, 5]) {
+            rect(x, -11 - up, 2, 5, hair);
+            rect(x, -11 - up, 2, 1, red);
+          }
+      }
+      rect(-4, -8 - up, 9, 6, edge);
+      rect(-3, -7 - up, 7, 4, id < 3 ? bark : shade);
+      rect(-3, -7 - up, 7, 1, id < 3 ? 0xffdc8242 : coat);
+      rect(-2, -5 - up, 5, 1, trim);
+      c.restore();
+      return;
+    }
+    c.scale(3.3, 3.3);
+    c.translate(0, -step.abs() * (1 - tuck));
     for (int s in [-1, 1]) {
       final x = s * (3 + stride.abs() ~/ 2);
-      final rise = max(0, stride * s) + (jumping ? 1 : 0);
+      final rise = max(0, stride * s) + (tuck * 2).round();
       rect(x - 2, -9, 5, 9 - rise, edge);
       rect(x - 1, -9, 3, 7 - rise, 0xff486085);
       rect(x - 2, -4 - rise, 6, 4, edge);
       rect(x - 1, -3 - rise, 4, 2, white);
       rect(x, -3 - rise, 3, 1, red);
-      final hand = s * (jumping ? 9 : 7 + stride.abs() ~/ 3);
-      final y = jumping ? -17 : -11 + s * stride;
+      final hand = s * (7 + (tuck * 2).round() + stride.abs() ~/ 3);
+      final y = -11 + s * stride - (tuck * (6 + s * stride)).round();
       rect(hand - 2, min(y, -14), 5, (y + 14).abs() + 4, edge);
       rect(hand - 1, min(y, -13), 3, (y + 13).abs() + 2, coat);
       rect(hand - 1, y + 1, 3, 2, skin);
@@ -459,13 +519,33 @@ class Art {
       rect(-3, -15, 2, 1, hair);
       rect(2, -15, 2, 1, hair);
     }
+    if (rear) {
+      // The forward-facing portraits remain in the menu and shop.
+      rect(-6, -22, 13, 6, hair);
+      rect(-5, -17, 11, 2, edge);
+      rect(-4, -17, 9, 1, hair);
+      for (int x in [-5, -2, 2, 4]) {
+        rect(x, -19, 1, 2, 0x55261029);
+      }
+      if (id == 2 || id == 3 || id == 5) {
+        rect(-8, -23, 17, 2, edge);
+        rect(-7, -23, 15, 2, coat);
+        rect(-3, -23, 7, 2, edge);
+        rect(-2, -22, 5, 1, trim);
+      }
+      rect(-4, -14, 9, 8, edge);
+      rect(-3, -13, 7, 6, id < 3 ? bark : shade);
+      rect(-3, -13, 7, 2, id < 3 ? 0xffdc8242 : coat);
+      rect(-2, -10, 5, 2, trim);
+      rect(0, -12, 1, 2, white);
+    }
     c.restore();
   }
 
   void item(Kind k) {
     oval(0, 0, 45, 8, 0x55422e37);
     c.save();
-    c.scale(3, 3);
+    c.scale(Leap.pixelSize, Leap.pixelSize);
     void box(int x, int y, int w, int h, int color) {
       rect(x - 1, y - 1, w + 2, h + 2, edge);
       rect(x, y, w, h, color);
@@ -502,15 +582,47 @@ class Art {
         }
       }
     } else if (k == Kind.bin) {
-      box(-6, -17, 12, 17, 0xff28716b);
-      rect(-6, -15, 9, 14, 0xff3ea380);
-      for (int x in [-4, 0, 4]) {
-        rect(x, -12, 2, 10, 0xff225761);
+      // Each character is one square of the bin sprite.
+      const sprite = [
+        '......######......',
+        '.....##mmmm##.....',
+        '..####dddddd####..',
+        '.#wwwwwwwwwwwwmm#.',
+        '#wmmmmmmmmmmmmggg#',
+        '#gggggggggggggddd#',
+        '.################.',
+        '..#mgggggggggdd#..',
+        '..#wmmmmmmmmmgd#..',
+        '..#mgggggggggdd#..',
+        '..#mg#######gdd#..',
+        '..#mg#yyyyy#gdd#..',
+        '..#mg#yy#yy#gdd#..',
+        '..#mg#y###y#gdd#..',
+        '..#mg#yyyyy#gdd#..',
+        '..#mg#######gdd#..',
+        '...#mgdggdggdd#...',
+        '...#mgdggdggdd#...',
+        '...#ggggggggdd#...',
+        '...#dddddddddd#...',
+        '...############...',
+        '...#ww#....#ww#...',
+        '...####....####...',
+      ];
+      const palette = {
+        '#': edge,
+        'w': 0xffcbffd4,
+        'm': 0xff67e49c,
+        'g': 0xff219a79,
+        'd': 0xff155363,
+        'y': gold,
+      };
+      assert(sprite.length == Leap.binRows);
+      for (int y = 0; y < sprite.length; y++) {
+        for (int x = 0; x < sprite[y].length; x++) {
+          final color = palette[sprite[y][x]];
+          if (color != null) rect(x - 9, y - sprite.length, 1, 1, color);
+        }
       }
-      box(-3, -21, 6, 2, leaf);
-      box(-8, -19, 16, 3, 0xff5ac092);
-      rect(-8, -19, 16, 1, mint);
-      rect(-6, -15, 12, 2, gold);
     } else {
       final special = k.value == 0;
       dot(0, -9, 9, edge);

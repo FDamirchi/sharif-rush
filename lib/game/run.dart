@@ -1,3 +1,4 @@
+import 'jump.dart';
 import 'missions.dart';
 import 'dart:math';
 
@@ -25,6 +26,7 @@ class Drop {
   final int lane;
   final Kind kind;
   double distance;
+  bool cleared = false;
 }
 
 class Patterns {
@@ -56,6 +58,9 @@ class Run {
   final Patterns patterns;
   final drops = <Drop>[];
   static const horizon = 42.0;
+  static const behindCamera = -11.0;
+  static const jumpDuration = Leap.duration;
+  static const slideDuration = .65;
   double time = 0,
       meters = 0,
       x = 1,
@@ -75,16 +80,16 @@ class Run {
   int get chainReward => ((combo - 2) * 5).clamp(0, 20).toInt();
 
   double get speed => min(20.0, 10 + time * .16);
-  double get lift => sin(pi * jump / .72);
+  double get lift => sin(pi * jump / jumpDuration);
   void swipe(double dx, double dy) {
     if (paused || over) return;
     if (dx.abs() > dy.abs()) {
       target = (target + dx.sign.toInt()).clamp(0, 2).toInt();
     } else if (jump == 0 && slide == 0) {
       if (dy < 0) {
-        jump = .72;
+        jump = jumpDuration;
       } else if (dy > 0) {
-        slide = .65;
+        slide = slideDuration;
       }
     }
   }
@@ -121,25 +126,32 @@ class Run {
     }
     for (final d in drops) {
       d.distance -= move;
+      if (d.cleared) continue;
+      // Judge the tall bin at the player's feet, not 0.85 m before arrival.
+      if (d.kind == Kind.bin && d.distance > 0) continue;
       final near = (d.lane - x).abs() < .43;
       final pulled =
           magnet > 0 && d.kind.value > 0 && (d.lane - x).abs() <= 1.1;
       if (d.distance.abs() <= .85 && (near || pulled)) {
+        // Cleared obstacles stay visible for the follower without a second hit.
+        if ((d.kind == Kind.bin && Leap.clearsBin(jump)) ||
+            (d.kind == Kind.crate && lift > .32) ||
+            (d.kind == Kind.gate && slide > 0)) {
+          d.cleared = true;
+          continue;
+        }
         _touch(d.kind);
-        d.distance = -10;
+        d.distance = double.negativeInfinity;
         if (over) break;
       }
     }
-    drops.removeWhere((d) => d.distance < -2);
+    drops.removeWhere((d) => d.distance < behindCamera);
     coins += missions.advance(meters, time);
   }
 
   void _touch(Kind k) {
     if (k.obstacle) {
-      if (immune > 0 ||
-          (k == Kind.crate && lift > .32) ||
-          (k == Kind.gate && slide > 0))
-        return;
+      if (immune > 0) return;
       if (shield) {
         shield = false;
         immune = .3;

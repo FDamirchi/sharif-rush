@@ -27,7 +27,9 @@ class RunHud extends StatelessWidget {
           Text(
             label,
             style: const TextStyle(
-              fontSize: 10,
+              fontFamily: 'RushLatin',
+              fontFamilyFallback: const ['RushFarsi'],
+              fontSize: 11,
               height: 1.5,
               color: Color(0xffffeabd),
             ),

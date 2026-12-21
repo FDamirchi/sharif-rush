@@ -153,3 +153,9 @@ License: OFL-1.1
 
 License: GPL-3+
 License-Reference: /usr/share/common-licenses/GPL-3
+
+RushFarsi.ttf and RushLatin.ttf
+Pixel-grid derivatives of Noto Sans Arabic Bold and Noto Sans Bold.
+Copyright 2015-2020 Google LLC. All Rights Reserved.
+Subset, re-outlined and renamed for Sharif Rush. Distributed under
+the SIL Open Font License 1.1 reproduced above.

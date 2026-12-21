@@ -11,8 +11,8 @@ class MissionStrip extends StatelessWidget {
     final reward = missions.notice(time);
     if (goal == null && reward == 0) return const SizedBox.shrink();
     final text = reward > 0
-        ? 'مأموریت کامل شد  •  $reward سکه جایزه'
-        : '${goal!.title}   ${goal.value} از ${goal.target}   •   ${goal.reward} سکه';
+        ? 'مأموریت کامل شد  |  $reward سکه جایزه'
+        : '${goal!.title}   ${goal.value} از ${goal.target}   |   ${goal.reward} سکه';
     return IgnorePointer(
       child: Align(
         alignment: Alignment.topCenter,
@@ -38,7 +38,9 @@ class MissionStrip extends StatelessWidget {
                   child: Text(
                     text,
                     style: TextStyle(
-                      fontSize: 13,
+                      fontFamily: 'RushLatin',
+                      fontFamilyFallback: const ['RushFarsi'],
+                      fontSize: 14,
                       color: Color(reward > 0 ? 0xffffc349 : 0xfffff8e6),
                     ),
                   ),
@@ -73,7 +75,7 @@ class MissionSummary extends StatelessWidget {
     child: Column(
       children: [
         Text(
-          'مأموریت‌ها  •  ${missions.earned} سکه جایزه',
+          'مأموریت‌ها  |  ${missions.earned} سکه جایزه',
           style: const TextStyle(color: Color(0xffffc349)),
         ),
         for (final g in missions.goals)

@@ -147,7 +147,7 @@ class _CampusShopState extends State<CampusShop> {
                   ? 'انتخاب ${name(preview)}'
                   : missing > 0
                   ? '$missing سکه کم داری'
-                  : 'خرید و انتخاب • ${price(preview)} سکه',
+                  : 'خرید و انتخاب | ${price(preview)} سکه',
             ),
           ),
         ),

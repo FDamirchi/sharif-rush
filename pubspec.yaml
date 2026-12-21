@@ -22,3 +22,9 @@ flutter:
     - family: Farsi
       fonts:
         - asset: assets/NotoSansArabic-Bold.ttf
+    - family: RushLatin
+      fonts:
+        - asset: assets/RushLatin.ttf
+    - family: RushFarsi
+      fonts:
+        - asset: assets/RushFarsi.ttf

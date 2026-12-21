@@ -1,3 +1,4 @@
+import 'campus_menu.dart';
 import 'game/run_hud.dart';
 import 'shop.dart';
 import 'audio/rush_sound.dart';
@@ -27,8 +28,8 @@ class RushApp extends StatelessWidget {
     theme: ThemeData(
       brightness: Brightness.dark,
       colorSchemeSeed: const Color(mint),
-      fontFamily: 'Campus',
-      fontFamilyFallback: const ['Farsi'],
+      fontFamily: 'RushLatin',
+      fontFamilyFallback: const ['RushFarsi'],
       scaffoldBackgroundColor: const Color(ink),
     ),
     home: Directionality(
@@ -156,105 +157,12 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       Text(key, style: const TextStyle(color: Color(white), fontSize: 13)),
     ],
   );
-  Widget menu() => Column(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Semantics(
-        label: 'SHARIF RUSH',
-        header: true,
-        child: const AspectRatio(
-          aspectRatio: 67 / 12,
-          child: CustomPaint(painter: CampusTitle()),
-        ),
-      ),
-      const SizedBox(height: 12),
-      AspectRatio(
-        aspectRatio: 2,
-        child: CustomPaint(
-          painter: RushBanner(p.runner, p.chaser, outfit: p.outfit),
-        ),
-      ),
-      const SizedBox(height: 10),
-      Row(
-        children: [
-          for (final entry in [
-            (Icons.emoji_events_rounded, 'رکورد', p.best),
-            (Icons.monetization_on, 'سکه', p.coins),
-          ])
-            Expanded(
-              child: Container(
-                margin: const EdgeInsets.symmetric(horizontal: 3),
-                padding: const EdgeInsets.all(9),
-                decoration: BoxDecoration(
-                  color: const Color(0xff633a35),
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(entry.$1, size: 20, color: const Color(gold)),
-                      Text(
-                        ' ${entry.$2}  ${entry.$3}',
-                        style: const TextStyle(color: Color(white)),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-      button('شروع بازی', start, main: true),
-      const SizedBox(height: 10),
-      Row(
-        children: [
-          for (final entry in [
-            (Icons.storefront_rounded, 'فروشگاه', PageMode.shop),
-            (Icons.bar_chart_rounded, 'آمار من', PageMode.stats),
-            (Icons.settings_rounded, 'تنظیمات', PageMode.settings),
-          ])
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 3),
-                child: Material(
-                  color: const Color(0xff396653),
-                  borderRadius: BorderRadius.circular(4),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(4),
-                    onTap: () => change(entry.$3),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 11,
-                        horizontal: 3,
-                      ),
-                      child: Column(
-                        children: [
-                          Icon(entry.$1, color: const Color(mint)),
-                          const SizedBox(height: 4),
-                          FittedBox(
-                            child: Text(
-                              entry.$2,
-                              style: const TextStyle(fontSize: 13),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-      const SizedBox(height: 16),
-      const Text(
-        'چپ و راست برای تغییر مسیر\nبالا برای پرش  •  پایین برای سر خوردن',
-        textAlign: TextAlign.center,
-        style: TextStyle(fontSize: 13, color: Color(0xffffdb9a)),
-      ),
-    ],
+  Widget menu() => CampusMenu(
+    p,
+    start: start,
+    shop: () => change(PageMode.shop),
+    stats: () => change(PageMode.stats),
+    settings: () => change(PageMode.settings),
   );
   Widget shop() =>
       Column(children: [CampusShop(p, persist), button('منوی اصلی', back)]);
@@ -342,7 +250,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
           ),
           MissionSummary(game!.run.missions),
           Text(
-            'بهترین زنجیره  ${game!.run.bestCombo}   •   ${game!.run.comboPoints} امتیاز اضافه',
+            'بهترین زنجیره  ${game!.run.bestCombo}   |   ${game!.run.comboPoints} امتیاز اضافه',
             style: const TextStyle(fontSize: 12, color: Color(gold)),
           ),
           const SoundControls(),
@@ -365,112 +273,119 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       if (!didPop) back();
     },
     child: Scaffold(
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          if (game case final g?) ...[
-            GameWidget(key: ObjectKey(g), game: g),
-            if (mode == PageMode.run) ...[
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onPanDown: (d) =>
-                    origin = g.countdown.value == 0 ? d.localPosition : null,
-                onPanUpdate: (d) {
-                  if (origin == null) return;
-                  final delta = d.localPosition - origin!;
-                  if (delta.distance >= 20) {
-                    g.run.swipe(delta.dx, delta.dy);
-                    origin = null;
-                  }
-                },
-              ),
-              IgnorePointer(
-                child: Center(
-                  child: ValueListenableBuilder<int>(
-                    valueListenable: g.countdown,
-                    builder: (_, number, child) => number == 0
-                        ? const SizedBox.shrink()
-                        : TweenAnimationBuilder<double>(
-                            key: ValueKey(number),
-                            tween: Tween(begin: .72, end: 1.0),
-                            curve: Curves.easeOutBack,
-                            duration: const Duration(milliseconds: 260),
-                            builder: (_, scale, badge) =>
-                                Transform.scale(scale: scale, child: badge),
-                            child: Container(
-                              width: 106,
-                              height: 106,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: const Color(ink),
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  width: 5,
-                                  color: const Color(mint),
+      body: mode == PageMode.home
+          ? menu()
+          : Stack(
+              fit: StackFit.expand,
+              children: [
+                if (game case final g?) ...[
+                  GameWidget(key: ObjectKey(g), game: g),
+                  if (mode == PageMode.run) ...[
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onPanDown: (d) => origin = g.countdown.value == 0
+                          ? d.localPosition
+                          : null,
+                      onPanUpdate: (d) {
+                        if (origin == null) return;
+                        final delta = d.localPosition - origin!;
+                        if (delta.distance >= 20) {
+                          g.run.swipe(delta.dx, delta.dy);
+                          origin = null;
+                        }
+                      },
+                    ),
+                    IgnorePointer(
+                      child: Center(
+                        child: ValueListenableBuilder<int>(
+                          valueListenable: g.countdown,
+                          builder: (_, number, child) => number == 0
+                              ? const SizedBox.shrink()
+                              : TweenAnimationBuilder<double>(
+                                  key: ValueKey(number),
+                                  tween: Tween(begin: .72, end: 1.0),
+                                  curve: Curves.easeOutBack,
+                                  duration: const Duration(milliseconds: 260),
+                                  builder: (_, scale, badge) => Transform.scale(
+                                    scale: scale,
+                                    child: badge,
+                                  ),
+                                  child: Container(
+                                    width: 106,
+                                    height: 106,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: const Color(ink),
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        width: 5,
+                                        color: const Color(mint),
+                                      ),
+                                    ),
+                                    child: Text(
+                                      '$number',
+                                      style: const TextStyle(
+                                        fontSize: 56,
+                                        height: 1,
+                                        color: Color(gold),
+                                      ),
+                                    ),
+                                  ),
                                 ),
+                        ),
+                      ),
+                    ),
+                    RunHud(g, onPause: pause, showGoals: p.showGoals),
+                  ],
+                ] else
+                  const Positioned.fill(
+                    child: CustomPaint(painter: Backdrop()),
+                  ),
+                if (mode != PageMode.run)
+                  ColoredBox(
+                    color: game == null ? Colors.transparent : Colors.black54,
+                    child: SafeArea(
+                      child: Center(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.all(18),
+                          child: Container(
+                            constraints: const BoxConstraints(maxWidth: 380),
+                            padding: const EdgeInsets.all(20),
+                            decoration: BoxDecoration(
+                              color: const Color(ink),
+                              border: Border.all(
+                                color: const Color(0xffe1954d),
+                                width: 4,
                               ),
-                              child: Text(
-                                '$number',
-                                style: const TextStyle(
-                                  fontSize: 56,
-                                  height: 1,
-                                  color: Color(gold),
+                              boxShadow: const [
+                                BoxShadow(color: Color(edge), spreadRadius: 3),
+                                BoxShadow(
+                                  color: Color(bark),
+                                  offset: Offset(0, 6),
+                                  spreadRadius: 2,
                                 ),
-                              ),
+                              ],
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Material(
+                              type: MaterialType.transparency,
+                              child: panel(),
                             ),
                           ),
-                  ),
-                ),
-              ),
-              RunHud(g, onPause: pause, showGoals: p.showGoals),
-            ],
-          ] else
-            const Positioned.fill(child: CustomPaint(painter: Backdrop())),
-          if (mode != PageMode.run)
-            ColoredBox(
-              color: game == null ? Colors.transparent : Colors.black54,
-              child: SafeArea(
-                child: Center(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(18),
-                    child: Container(
-                      constraints: const BoxConstraints(maxWidth: 380),
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: const Color(ink),
-                        border: Border.all(
-                          color: const Color(0xffe1954d),
-                          width: 4,
                         ),
-                        boxShadow: const [
-                          BoxShadow(color: Color(edge), spreadRadius: 3),
-                          BoxShadow(
-                            color: Color(bark),
-                            offset: Offset(0, 6),
-                            spreadRadius: 2,
-                          ),
-                        ],
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Material(
-                        type: MaterialType.transparency,
-                        child: panel(),
                       ),
                     ),
                   ),
-                ),
-              ),
+                if (saveError)
+                  const Align(
+                    alignment: Alignment.bottomCenter,
+                    child: ColoredBox(
+                      color: Colors.red,
+                      child: Text('ذخیره انجام نشد'),
+                    ),
+                  ),
+              ],
             ),
-          if (saveError)
-            const Align(
-              alignment: Alignment.bottomCenter,
-              child: ColoredBox(
-                color: Colors.red,
-                child: Text('ذخیره انجام نشد'),
-              ),
-            ),
-        ],
-      ),
     ),
   );
 }

@@ -40,8 +40,8 @@ class Art {
       text: TextSpan(
         text: s,
         style: TextStyle(
-          fontFamily: 'Campus',
-          fontFamilyFallback: const ['Farsi'],
+          fontFamily: 'RushLatin',
+          fontFamilyFallback: const ['RushFarsi'],
           fontSize: size,
           color: Color(color),
           fontWeight: FontWeight.w900,
